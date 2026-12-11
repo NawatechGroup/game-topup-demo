@@ -1,9 +1,13 @@
 """Web pages. They use the same rules as the API."""
 
+from django.contrib import messages
 from django.contrib.auth.decorators import login_required
-from django.shortcuts import render
+from django.shortcuts import redirect, render
 
+from . import orders as order_rules
 from .catalog import catalog
+from .errors import StoreError
+from .models import OrderStatus, Role
 
 
 def no_access(request):
@@ -12,6 +16,26 @@ def no_access(request):
 
 @login_required
 def home(request):
-    if not hasattr(request.user, "profile"):
+    profile = getattr(request.user, "profile", None)
+    if profile is None:
         return no_access(request)
-    return render(request, "store/home.html", {"catalog": catalog()})
+    if profile.role == Role.PLAYER and request.method == "POST":
+        try:
+            order = order_rules.place_order(
+                request.user,
+                request.POST.get("product"),
+                request.POST.get("channel"),
+                request.POST.get("payment_method"),
+            )
+        except StoreError as exc:
+            messages.error(request, exc.message)
+        else:
+            if order.status == OrderStatus.DELIVERED:
+                messages.success(request, f"Top-up berhasil. Kode voucher: {order.voucher_code}")
+            else:
+                messages.error(request, f"Top-up gagal. {order_rules.FAILURE_MESSAGES[order.failure_reason]}")
+            return redirect("store:home")
+    context = {"catalog": catalog()}
+    if profile.role == Role.PLAYER:
+        context["orders"] = order_rules.orders_for(request.user, "mine")[:20]
+    return render(request, "store/home.html", context)

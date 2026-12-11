@@ -13,6 +13,7 @@ No real customer, partner or company data belongs in this repo.
 | Area | What it covers |
 |---|---|
 | Catalog | 3 games, 7 top-up packages, 3 partners (sources), 4 routes (app, web, USSD, outlet), 4 payment types (pulsa, e-wallet, virtual account, store balance) |
+| Top-up | A player buys a package through a route and pays; the order is delivered with a voucher code, or fails if the payment type or partner is down |
 
 ## Roles
 

@@ -4,6 +4,7 @@ All notable changes are listed here, newest first.
 
 ## Unreleased
 
+- feat: players buy top-up packages through a route and payment type and get a voucher code; outages fail the order without taking money (API and web page)
 - chore: replace the HR reimbursement demo with a game top-up store: catalog (games, packages, partners, routes, payment types), roles (player, ops, finance), `seed_demo`, JSON login, `/api/me` and `/api/catalog`
 
 ## Earlier versions (HR reimbursement demo, retired)

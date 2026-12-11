@@ -7,6 +7,7 @@ from django.http import JsonResponse
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_GET, require_POST
 
+from . import orders as order_rules
 from .catalog import catalog as build_catalog
 from .errors import StoreError
 from .utils import read_json
@@ -75,3 +76,55 @@ def me(request):
 @api_login_required
 def catalog(request):
     return JsonResponse(build_catalog())
+
+
+def order_json(order):
+    return {
+        "id": order.pk,
+        "player": order.player.user.username,
+        "game": order.product.game.code,
+        "product": order.product.code,
+        "partner": order.product.partner.code,
+        "channel": order.channel,
+        "payment_method": order.payment_method.code,
+        "price": order.price,
+        "status": order.status,
+        "failure_reason": order.failure_reason,
+        "voucher_code": order.voucher_code,
+        "created_at": order.created_at.isoformat(),
+        "delivered_at": order.delivered_at.isoformat() if order.delivered_at else None,
+    }
+
+
+@csrf_exempt
+@api_login_required
+def orders(request):
+    """GET: list orders (?scope=mine|all, ?status=...). POST: buy a top-up package."""
+    if request.method == "GET":
+        try:
+            items = order_rules.orders_for(request.user, request.GET.get("scope", "mine"), request.GET.get("status"))
+        except StoreError as exc:
+            return store_error(exc)
+        return JsonResponse({"orders": [order_json(o) for o in items]})
+    if request.method == "POST":
+        data = read_json(request)
+        if data is None:
+            return error(400, "invalid_json", "Kirim body JSON.")
+        try:
+            order = order_rules.place_order(
+                request.user, data.get("product"), data.get("channel"), data.get("payment_method")
+            )
+        except StoreError as exc:
+            return store_error(exc)
+        return JsonResponse({"order": order_json(order)}, status=201)
+    return error(405, "method_not_allowed", "Pakai GET atau POST.")
+
+
+@require_GET
+@api_login_required
+def order_detail(request, order_id):
+    try:
+        order = order_rules.get_order_for(request.user, order_id)
+    except StoreError as exc:
+        return store_error(exc)
+    return JsonResponse({"order": order_json(order)})

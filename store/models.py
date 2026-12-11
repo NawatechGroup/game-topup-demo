@@ -105,3 +105,30 @@ CHANNEL_PAYMENT_METHODS = {
     Channel.USSD: ["pulsa"],
     Channel.OUTLET: ["pulsa", "ewallet"],
 }
+
+
+class OrderStatus(models.TextChoices):
+    DELIVERED = "delivered", "Berhasil"
+    FAILED = "failed", "Gagal"
+    REFUNDED = "refunded", "Di-refund"
+
+
+class Order(models.Model):
+    """One top-up. Payment and delivery happen at once: the order is delivered or failed."""
+
+    player = models.ForeignKey(Profile, on_delete=models.PROTECT, related_name="orders")
+    product = models.ForeignKey(Product, on_delete=models.PROTECT, related_name="orders")
+    channel = models.CharField(max_length=20, choices=Channel.choices)
+    payment_method = models.ForeignKey(PaymentMethod, on_delete=models.PROTECT, related_name="orders")
+    price = models.PositiveIntegerField(help_text="IDR, copied from the product at purchase")
+    status = models.CharField(max_length=20, choices=OrderStatus.choices)
+    failure_reason = models.CharField(max_length=40, blank=True)
+    voucher_code = models.CharField(max_length=40, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    delivered_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["-created_at", "-id"]
+
+    def __str__(self):
+        return f"Order #{self.pk} {self.product.code} {self.status}"
