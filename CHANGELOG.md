@@ -4,9 +4,15 @@ All notable changes are listed here, newest first.
 
 ## Unreleased
 
+## v1.0.0 - 2026-12-11
+
+First release of the game top-up store.
+
 - feat: cashback promo codes with minimum purchase, validity dates and total quota; `GET /api/promos`
 - feat: players buy top-up packages through a route and payment type and get a voucher code; outages fail the order without taking money (API and web page)
 - chore: replace the HR reimbursement demo with a game top-up store: catalog (games, packages, partners, routes, payment types), roles (player, ops, finance), `seed_demo`, JSON login, `/api/me` and `/api/catalog`
+
+Known limit: the per-player promo claim limit is stored but not enforced yet.
 
 ## Earlier versions (HR reimbursement demo, retired)
 
