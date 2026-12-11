@@ -1,3 +1,41 @@
+from django.conf import settings
 from django.db import models
 
-# Create your models here.
+
+class Role(models.TextChoices):
+    EMPLOYEE = "employee", "Employee"
+    MANAGER = "manager", "Manager"
+    FINANCE = "finance", "Finance"
+
+
+class Employee(models.Model):
+    """HR profile attached to a Django user."""
+
+    user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="employee")
+    role = models.CharField(max_length=20, choices=Role.choices, default=Role.EMPLOYEE)
+    department = models.CharField(max_length=60, blank=True)
+    manager = models.ForeignKey(
+        "self", null=True, blank=True, on_delete=models.SET_NULL, related_name="direct_reports"
+    )
+
+    class Meta:
+        ordering = ["user__username"]
+
+    def __str__(self):
+        return f"{self.user.username} ({self.role})"
+
+
+class Category(models.Model):
+    """A reimbursement category. limit_amount is in rupiah, per claim."""
+
+    code = models.SlugField(max_length=30, unique=True)
+    name = models.CharField(max_length=60)
+    limit_amount = models.PositiveIntegerField(help_text="Maximum amount per claim, in IDR")
+    is_active = models.BooleanField(default=True)
+
+    class Meta:
+        ordering = ["name"]
+        verbose_name_plural = "categories"
+
+    def __str__(self):
+        return self.name
