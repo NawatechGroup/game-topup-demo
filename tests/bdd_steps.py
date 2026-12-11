@@ -11,7 +11,8 @@ import pytest
 from django.test import Client
 from pytest_bdd import given, parsers, then, when
 
-from store import demo_data
+from store import demo_data, orders
+from store.models import Order, PaymentMethod, Partner, Profile
 
 ROLES = ("player", "other player", "ops agent", "finance officer")
 
@@ -44,7 +45,45 @@ def not_logged_in():
     return Client()
 
 
+@given(parsers.parse('the "{method}" payment type is down'))
+def payment_down(seed, method):
+    PaymentMethod.objects.filter(code=method).update(simulate_outage=True)
+
+
+@given(parsers.parse('partner "{partner}" is down'))
+def partner_down(seed, partner):
+    Partner.objects.filter(code=partner).update(simulate_outage=True)
+
+
+@given(parsers.parse("{username} has a store balance of {amount:d}"))
+def set_balance(seed, username, amount):
+    Profile.objects.filter(user__username=username).update(balance=amount)
+
+
+@given(parsers.parse('{username} has bought "{product}" via "{channel}" with "{method}"'), target_fixture="order")
+def existing_order(seed, username, product, channel, method):
+    from django.contrib.auth import get_user_model
+
+    user = get_user_model().objects.get(username=username)
+    return orders.place_order(user, product, channel, method)
+
+
 # ---------- When ----------
+
+
+@when(parsers.parse('I buy "{product}" via "{channel}" with "{method}"'), target_fixture="response")
+def buy(actor, post_json, product, channel, method):
+    return post_json(actor, "/api/orders", {"product": product, "channel": channel, "payment_method": method})
+
+
+@when("I open the order", target_fixture="response")
+def open_order(actor, order):
+    return actor.get(f"/api/orders/{order.pk}")
+
+
+@when(parsers.parse('I list orders with scope "{scope}"'), target_fixture="response")
+def list_orders(actor, scope):
+    return actor.get(f"/api/orders?scope={scope}")
 
 
 @when("I open the catalog", target_fixture="response")
@@ -76,3 +115,42 @@ def error_code(response, code):
 def route_accepts(response, channel, methods):
     channels = {c["code"]: c["payment_methods"] for c in response.json()["channels"]}
     assert channels[channel] == [m.strip() for m in methods.split(",")]
+
+
+def _order_from(response):
+    try:
+        return response.json().get("order")
+    except ValueError:
+        return None
+
+
+@then(parsers.parse('the order status is "{status}"'))
+def order_status(response, status):
+    order = _order_from(response)
+    assert order is not None, f"The response has no order: {response.content[:300]!r}"
+    assert order["status"] == status, f"Expected {status}, got {order['status']} ({order.get('failure_reason')})"
+
+
+@then(parsers.parse('the failure reason is "{reason}"'))
+def failure_reason(response, reason):
+    assert _order_from(response)["failure_reason"] == reason
+
+
+@then("a voucher code is given")
+def voucher_given(response):
+    assert _order_from(response)["voucher_code"], "No voucher code in the order"
+
+
+@then(parsers.parse("{username} has a store balance of {amount:d}"))
+def balance_is(username, amount):
+    assert Profile.objects.get(user__username=username).balance == amount
+
+
+@then(parsers.parse("the list has {count:d} orders"))
+def list_count(response, count):
+    assert len(response.json()["orders"]) == count
+
+
+@then(parsers.parse("{count:d} orders are saved"))
+def saved_count(count):
+    assert Order.objects.count() == count

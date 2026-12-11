@@ -2,11 +2,40 @@
 {% load rupiah %}
 {% block title %}Beranda{% endblock %}
 {% block content %}
-<h1>Katalog top-up</h1>
+{% if user.profile.role == "player" %}
+<h1>Top-up game</h1>
+<p>Saldo toko: <strong>{{ user.profile.balance|rp }}</strong></p>
+<form method="post" class="stack card" aria-label="Beli paket top-up">{% csrf_token %}
+ <label>Paket
+  <select name="product" required>
+   {% for g in catalog.games %}<optgroup label="{{ g.name }}">{% for p in g.products %}<option value="{{ p.code }}">{{ p.name }} · {{ p.price|rp }}</option>{% endfor %}</optgroup>{% endfor %}
+  </select>
+ </label>
+ <label>Channel
+  <select name="channel" required>{% for c in catalog.channels %}<option value="{{ c.code }}">{{ c.name }}</option>{% endfor %}</select>
+ </label>
+ <label>Cara bayar
+  <select name="payment_method" required>{% for m in catalog.payment_methods %}<option value="{{ m.code }}">{{ m.name }}{% if m.max_amount %} (maks {{ m.max_amount|rp }}){% endif %}</option>{% endfor %}</select>
+ </label>
+ <button type="submit">Beli</button>
+</form>
+<h2>Riwayat transaksi</h2>
+<table>
+ <thead><tr><th>#</th><th>Waktu</th><th>Paket</th><th>Channel</th><th>Cara bayar</th><th>Harga</th><th>Status</th><th>Kode voucher</th></tr></thead>
+ <tbody>
+ {% for o in orders %}
+  <tr><td>{{ o.pk }}</td><td>{{ o.created_at|date:"d M H:i" }}</td><td>{{ o.product }}</td><td>{{ o.get_channel_display }}</td><td>{{ o.payment_method.name }}</td><td class="num">{{ o.price|rp }}</td><td><span class="pill {{ o.status }}">{{ o.get_status_display }}</span></td><td>{{ o.voucher_code|default:"–" }}</td></tr>
+ {% empty %}
+  <tr><td colspan="8">Belum ada transaksi.</td></tr>
+ {% endfor %}
+ </tbody>
+</table>
+{% endif %}
+<h2>Katalog</h2>
 <div class="grid">
 {% for g in catalog.games %}
  <section class="card">
-  <h2 style="margin-top:0">{{ g.name }}</h2>
+  <h3 style="margin-top:0">{{ g.name }}</h3>
   <table>
    <thead><tr><th>Paket</th><th>Harga</th></tr></thead>
    <tbody>{% for p in g.products %}<tr><td>{{ p.name }}</td><td class="num">{{ p.price|rp }}</td></tr>{% endfor %}</tbody>
