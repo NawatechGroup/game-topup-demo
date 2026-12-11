@@ -1,6 +1,6 @@
 from django.contrib import admin
 
-from .models import Game, PaymentMethod, Partner, Product, Profile
+from .models import Game, Order, PaymentMethod, Partner, Product, Profile, Promo, PromoClaim
 
 
 @admin.register(Profile)
@@ -28,3 +28,19 @@ class ProductAdmin(admin.ModelAdmin):
 @admin.register(PaymentMethod)
 class PaymentMethodAdmin(admin.ModelAdmin):
     list_display = ("code", "name", "max_amount", "is_active", "simulate_outage")
+
+
+@admin.register(Promo)
+class PromoAdmin(admin.ModelAdmin):
+    list_display = ("code", "cashback_percent", "max_cashback", "min_purchase", "quota", "max_claims_per_player", "valid_from", "valid_until", "is_active")
+
+
+@admin.register(PromoClaim)
+class PromoClaimAdmin(admin.ModelAdmin):
+    list_display = ("promo", "player", "order", "cashback", "created_at")
+
+
+@admin.register(Order)
+class OrderAdmin(admin.ModelAdmin):
+    list_display = ("pk", "player", "product", "channel", "payment_method", "price", "cashback", "status", "created_at")
+    list_filter = ("status", "channel", "payment_method")

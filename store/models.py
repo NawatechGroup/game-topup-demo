@@ -107,6 +107,27 @@ CHANNEL_PAYMENT_METHODS = {
 }
 
 
+class Promo(models.Model):
+    """A cashback promo code. The cashback goes to the store balance after a delivered top-up."""
+
+    code = models.CharField(max_length=30, unique=True, help_text="Upper case, e.g. HEMAT10")
+    name = models.CharField(max_length=80)
+    cashback_percent = models.PositiveSmallIntegerField()
+    max_cashback = models.PositiveIntegerField(help_text="IDR")
+    min_purchase = models.PositiveIntegerField(default=0, help_text="IDR")
+    quota = models.PositiveIntegerField(help_text="Total claims allowed for all players")
+    max_claims_per_player = models.PositiveIntegerField(default=1)
+    valid_from = models.DateField()
+    valid_until = models.DateField()
+    is_active = models.BooleanField(default=True)
+
+    class Meta:
+        ordering = ["code"]
+
+    def __str__(self):
+        return self.code
+
+
 class OrderStatus(models.TextChoices):
     DELIVERED = "delivered", "Berhasil"
     FAILED = "failed", "Gagal"
@@ -126,9 +147,24 @@ class Order(models.Model):
     voucher_code = models.CharField(max_length=40, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     delivered_at = models.DateTimeField(null=True, blank=True)
+    promo = models.ForeignKey(Promo, null=True, blank=True, on_delete=models.PROTECT, related_name="orders")
+    cashback = models.PositiveIntegerField(default=0, help_text="IDR credited to the store balance")
 
     class Meta:
         ordering = ["-created_at", "-id"]
 
     def __str__(self):
         return f"Order #{self.pk} {self.product.code} {self.status}"
+
+
+class PromoClaim(models.Model):
+    """A promo used on a delivered order."""
+
+    promo = models.ForeignKey(Promo, on_delete=models.PROTECT, related_name="claims")
+    player = models.ForeignKey(Profile, on_delete=models.PROTECT, related_name="promo_claims")
+    order = models.OneToOneField(Order, on_delete=models.PROTECT, related_name="promo_claim")
+    cashback = models.PositiveIntegerField()
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at", "-id"]

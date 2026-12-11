@@ -35,6 +35,13 @@ PAYMENT_METHODS = [
     ("balance", "Saldo toko", None),
 ]
 
+PROMOS = [
+    # code, name, cashback %, max cashback, min purchase, quota, max claims per player, valid from/until (days from today)
+    ("HEMAT10", "Cashback 10% untuk semua game", 10, 10_000, 50_000, 1_000, 1, -7, 30),
+    ("KILAT20", "Cashback 20% Kart Kilat, kuota terbatas", 20, 5_000, 10_000, 3, 1, -1, 14),
+    ("LAMA50", "Promo yang sudah berakhir", 50, 20_000, 0, 100, 1, -30, -1),
+]
+
 USERS = [
     # username, first name, role, dummy phone, balance, active, synthetic
     ("andi", "Andi", "player", "081200000001", 50_000, True, False),
@@ -52,7 +59,11 @@ def load(stdout=None):
     """Create or reset the demo data. Safe to run again; it resets balances and outage switches."""
     from django.contrib.auth import get_user_model
 
-    from .models import Game, PaymentMethod, Partner, Product, Profile
+    import datetime
+
+    from django.utils import timezone
+
+    from .models import Game, PaymentMethod, Partner, Product, Profile, Promo
 
     partners = {}
     for code, name in PARTNERS:
@@ -73,6 +84,23 @@ def load(stdout=None):
             defaults={"name": name, "max_amount": max_amount, "is_active": True, "simulate_outage": False},
         )
 
+    today = timezone.localdate()
+    for code, name, percent, max_cashback, min_purchase, quota, per_player, start, end in PROMOS:
+        Promo.objects.update_or_create(
+            code=code,
+            defaults={
+                "name": name,
+                "cashback_percent": percent,
+                "max_cashback": max_cashback,
+                "min_purchase": min_purchase,
+                "quota": quota,
+                "max_claims_per_player": per_player,
+                "valid_from": today + datetime.timedelta(days=start),
+                "valid_until": today + datetime.timedelta(days=end),
+                "is_active": True,
+            },
+        )
+
     User = get_user_model()
     for username, first_name, role, phone, balance, active, synthetic in USERS:
         user, _ = User.objects.get_or_create(username=username)
@@ -88,5 +116,5 @@ def load(stdout=None):
     if stdout is not None:
         stdout.write(
             f"Loaded {len(GAMES)} games, {len(PRODUCTS)} products, {len(PARTNERS)} partners, "
-            f"{len(PAYMENT_METHODS)} payment types and {len(USERS)} users (password: {DEMO_PASSWORD})."
+            f"{len(PAYMENT_METHODS)} payment types, {len(PROMOS)} promos and {len(USERS)} users (password: {DEMO_PASSWORD})."
         )

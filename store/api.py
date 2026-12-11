@@ -8,6 +8,7 @@ from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_GET, require_POST
 
 from . import orders as order_rules
+from . import promos as promo_rules
 from .catalog import catalog as build_catalog
 from .errors import StoreError
 from .utils import read_json
@@ -93,6 +94,8 @@ def order_json(order):
         "voucher_code": order.voucher_code,
         "created_at": order.created_at.isoformat(),
         "delivered_at": order.delivered_at.isoformat() if order.delivered_at else None,
+        "promo_code": order.promo.code if order.promo else None,
+        "cashback": order.cashback,
     }
 
 
@@ -112,7 +115,11 @@ def orders(request):
             return error(400, "invalid_json", "Kirim body JSON.")
         try:
             order = order_rules.place_order(
-                request.user, data.get("product"), data.get("channel"), data.get("payment_method")
+                request.user,
+                data.get("product"),
+                data.get("channel"),
+                data.get("payment_method"),
+                data.get("promo_code"),
             )
         except StoreError as exc:
             return store_error(exc)
@@ -128,3 +135,21 @@ def order_detail(request, order_id):
     except StoreError as exc:
         return store_error(exc)
     return JsonResponse({"order": order_json(order)})
+
+
+def promo_json(promo):
+    return {
+        "code": promo.code,
+        "name": promo.name,
+        "cashback_percent": promo.cashback_percent,
+        "max_cashback": promo.max_cashback,
+        "min_purchase": promo.min_purchase,
+        "max_claims_per_player": promo.max_claims_per_player,
+        "valid_until": promo.valid_until.isoformat(),
+    }
+
+
+@require_GET
+@api_login_required
+def promos(request):
+    return JsonResponse({"promos": [promo_json(p) for p in promo_rules.active_promos()]})

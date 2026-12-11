@@ -39,9 +39,14 @@ Other fixtures: `seed`, `products`, `games`, `partners`, `payment_methods` (dict
 | `Given partner "<partner>" is down` | deliveries from that partner time out |
 | `Given <username> has a store balance of <amount>` | sets the balance |
 | `Given <username> has bought "<product>" via "<channel>" with "<method>"` | creates `order` |
+| `Given <username> has bought "<product>" via "<channel>" with "<method>" using promo "<code>"` | creates `order` with a promo |
+| `Given promo "<code>" allows <n> claims per player` | sets the per-player limit |
+| `Given promo "<code>" has a quota of <n>` | sets the total quota |
 | `When I open the catalog` | `GET /api/catalog` |
 | `When I open my profile` | `GET /api/me` |
 | `When I buy "<product>" via "<channel>" with "<method>"` | `POST /api/orders` |
+| `When I buy "<product>" via "<channel>" with "<method>" using promo "<code>"` | `POST /api/orders` with `promo_code` |
+| `When I list the active promos` | `GET /api/promos` |
 | `When I open the order` | `GET /api/orders/<id>` |
 | `When I list orders with scope "<mine/all>"` | `GET /api/orders?scope=...` |
 | `Then the response status is <code>` | HTTP status |
@@ -53,6 +58,8 @@ Other fixtures: `seed`, `products`, `games`, `partners`, `payment_methods` (dict
 | `Then <username> has a store balance of <amount>` | balance in the database |
 | `Then the list has <n> orders` | orders returned |
 | `Then <n> orders are saved` | rows in the database |
+| `Then the cashback is <amount>` | `order.cashback` in the response |
+| `Then promo "<code>" has <n> claims` | claims in the database |
 
 Write amounts as plain integers (`70000`, not `70.000`).
 
@@ -70,6 +77,22 @@ Write amounts as plain integers (`70000`, not `70.000`).
 | Payment type down: order saved as `failed`, reason `payment_timeout`, no money taken | (HTTP 201) |
 | Partner down: order saved as `failed`, reason `partner_timeout`, no money taken | (HTTP 201) |
 | Players see only their own orders; ops and finance see all | `not_found` (404), `not_staff` (403) |
+| Promo code must exist and be active (not case sensitive) | `unknown_promo` |
+| Today must be between the promo's start and end dates (both included) | `promo_not_started`, `promo_expired` |
+| Price must be at least the promo's minimum purchase (exact minimum is enough) | `promo_min_purchase` |
+| Total claims must stay within the promo quota | `promo_quota_exhausted` |
+| Cashback = price × percent, capped at the promo's maximum; credited to the store balance | |
+| A failed top-up uses no promo and gives no cashback | |
+
+## Demo promos
+
+| Code | Cashback | Min. purchase | Quota | Per player | Valid |
+|---|---|---|---|---|---|
+| `HEMAT10` | 10%, max Rp 10.000 | Rp 50.000 | 1.000 | 1 | now |
+| `KILAT20` | 20%, max Rp 5.000 | Rp 10.000 | 3 | 1 | now |
+| `LAMA50` | 50%, max Rp 20.000 | – | 100 | 1 | ended yesterday |
+
+The per-player limit is stored but not enforced yet.
 
 Other codes: `not_authenticated` (401), `invalid_credentials` (401), `invalid_json`, `invalid_scope`, `invalid_status_filter`.
 

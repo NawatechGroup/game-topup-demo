@@ -5,6 +5,7 @@ import secrets
 from django.db import transaction
 from django.utils import timezone
 
+from . import promos
 from .errors import StoreError
 from .models import CHANNEL_PAYMENT_METHODS, Channel, Order, OrderStatus, PaymentMethod, Product, Profile, Role
 
@@ -49,16 +50,19 @@ def _check_order(profile, product_code, channel, payment_method_code):
     return product, method
 
 
-def place_order(user, product_code, channel, payment_method_code):
-    """Buy a top-up package. Returns the Order, delivered or failed.
+def place_order(user, product_code, channel, payment_method_code, promo_code=None):
+    """Buy a top-up package, optionally with a promo code. Returns the Order, delivered or failed.
 
     Rules that refuse the order raise StoreError and save nothing. A payment or
-    partner outage still saves the order, as failed, and takes no money.
+    partner outage still saves the order, as failed, and takes no money and no promo.
     """
     with transaction.atomic():
         profile = Profile.objects.select_for_update().get(user=user)
         product, method = _check_order(profile, product_code, channel, payment_method_code)
-        order = Order(player=profile, product=product, channel=channel, payment_method=method, price=product.price)
+        promo = promos.check_promo(promo_code, profile, product.price) if promo_code else None
+        order = Order(
+            player=profile, product=product, channel=channel, payment_method=method, price=product.price, promo=promo
+        )
         if method.simulate_outage:
             order.status, order.failure_reason = OrderStatus.FAILED, "payment_timeout"
         elif product.partner.simulate_outage:
@@ -71,6 +75,9 @@ def place_order(user, product_code, channel, payment_method_code):
             order.voucher_code = _voucher_code(product)
             order.delivered_at = timezone.now()
         order.save()
+        if promo is not None and order.status == OrderStatus.DELIVERED:
+            order.cashback = promos.claim(promo, profile, order)
+            order.save(update_fields=["cashback"])
     return order
 
 
