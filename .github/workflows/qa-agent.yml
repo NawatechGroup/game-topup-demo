@@ -1,0 +1,54 @@
+name: qa-agent
+
+# Runs the tests the QA agent writes in tests/qa_agent/ (contract R-06).
+# Test failures don't fail the run: the agent reads qa-junit and sets the qa-gate status itself.
+
+on:
+  push:
+    branches: ["qa/**"]
+  workflow_dispatch:
+    inputs:
+      pr_number:
+        description: Pull request number the tests are for
+        required: true
+      head_sha:
+        description: Commit to test (defaults to the selected branch)
+        required: false
+
+concurrency:
+  group: qa-agent-${{ inputs.pr_number || github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  qa-agent:
+    name: qa-agent
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.head_sha || github.sha }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: Run QA agent tests
+        id: tests
+        continue-on-error: true
+        run: pytest tests/qa_agent --junitxml=reports/qa-junit.xml -o junit_family=xunit2
+      - name: Summary
+        if: always()
+        run: |
+          echo "### QA agent tests: ${{ steps.tests.outcome }}" >> "$GITHUB_STEP_SUMMARY"
+          echo "PR: ${{ inputs.pr_number || 'from branch name' }}, ref: ${{ github.ref_name }}, sha: ${{ inputs.head_sha || github.sha }}" >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: qa-junit
+          path: reports/qa-junit.xml
+          if-no-files-found: warn
