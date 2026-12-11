@@ -89,6 +89,8 @@ def claim_json(claim):
         "decided_by": claim.decided_by.user.username if claim.decided_by else None,
         "decided_at": claim.decided_at.isoformat() if claim.decided_at else None,
         "decision_note": claim.decision_note,
+        "paid_by": claim.paid_by.user.username if claim.paid_by else None,
+        "paid_at": claim.paid_at.isoformat() if claim.paid_at else None,
     }
 
 
@@ -99,7 +101,7 @@ def claim_error(exc):
 @csrf_exempt
 @api_login_required
 def claims(request):
-    """GET: list claims (?scope=mine|team, ?status=...). POST: submit a claim."""
+    """GET: list claims (?scope=mine|team|all, ?status=...). POST: submit a claim."""
     if request.method == "GET":
         try:
             items = services.claims_for(request.user, request.GET.get("scope", "mine"), request.GET.get("status"))
@@ -157,3 +159,14 @@ def approve(request, claim_id):
 @api_login_required
 def reject(request, claim_id):
     return _decision(request, claim_id, services.reject_claim)
+
+
+@csrf_exempt
+@require_POST
+@api_login_required
+def pay(request, claim_id):
+    try:
+        claim = services.pay_claim(request.user, claim_id)
+    except services.ClaimError as exc:
+        return claim_error(exc)
+    return JsonResponse({"claim": claim_json(claim)})
