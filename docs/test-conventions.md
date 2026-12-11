@@ -42,6 +42,8 @@ Other fixtures: `seed`, `products`, `games`, `partners`, `payment_methods` (dict
 | `Given <username> has bought "<product>" via "<channel>" with "<method>" using promo "<code>"` | creates `order` with a promo |
 | `Given promo "<code>" allows <n> claims per player` | sets the per-player limit |
 | `Given promo "<code>" has a quota of <n>` | sets the total quota |
+| `Given partner "<partner>" is back up` (also `When`) | ends the partner outage |
+| `Given the synthetic check runs` (also `When`, and `When the synthetic check runs again`) | runs one check in-process; sets `synthetic_run` |
 | `When I open the catalog` | `GET /api/catalog` |
 | `When I open my profile` | `GET /api/me` |
 | `When I buy "<product>" via "<channel>" with "<method>"` | `POST /api/orders` |
@@ -64,6 +66,9 @@ Other fixtures: `seed`, `products`, `games`, `partners`, `payment_methods` (dict
 | `Then promo "<code>" has <n> claims` | claims in the database |
 | `Then the refund amount is <amount>` | `order.refund_amount` |
 | `Then the settlement net for "<method>" is <amount>` | one row of the settlement report |
+| `Then the synthetic check finds <n> failures` | failed combinations in the run |
+| `Then the synthetic result for "<partner>" via "<channel>" with "<method>" is "<ok/failed/na>"` | one cell of the matrix |
+| `Then a synthetic check alert is open` / `Then no synthetic check alert is open` | alert state |
 
 Write amounts as plain integers (`70000`, not `70.000`).
 
@@ -93,6 +98,11 @@ Write amounts as plain integers (`70000`, not `70.000`).
 | Refund = price − cashback, back to the store balance | |
 | Only finance sees the settlement; date is `YYYY-MM-DD`, default today (WIB) | `not_finance` (403), `invalid_date` |
 | Settlement per payment type: gross = delivered + refunded prices; net = gross − cashback − refunds; synthetic orders left out | |
+| Synthetic check: the probe buys the cheapest active product of each partner on every route × payment type; unsold pairs are `na` | |
+| Each partner has 11 sold route × payment pairs, so 33 checks per run | |
+| A failing run opens one alert; later failing runs update it (`times_seen`); a passing run closes it | |
+| Only ops sees monitoring, runs the check, flips outage switches and acknowledges alerts | `not_ops` (403) |
+| Outage switch body: `kind` is `partner` or `payment_method`, `down` is `true`/`false` | `invalid_kind`, `invalid_down`, `not_found` (404) |
 
 ## Demo promos
 

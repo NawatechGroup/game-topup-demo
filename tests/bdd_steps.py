@@ -11,8 +11,8 @@ import pytest
 from django.test import Client
 from pytest_bdd import given, parsers, then, when
 
-from store import demo_data, orders
-from store.models import Order, PaymentMethod, Partner, Profile, Promo, PromoClaim
+from store import demo_data, orders, synthetic
+from store.models import Order, PaymentMethod, Partner, Profile, Promo, PromoClaim, SyntheticResult
 
 ROLES = ("player", "other player", "ops agent", "finance officer")
 
@@ -116,6 +116,23 @@ def refund_without_reason(actor, post_json, order):
 @when("I open today's settlement", target_fixture="response")
 def open_settlement(actor):
     return actor.get("/api/finance/settlement")
+
+
+@given("the synthetic check runs", target_fixture="synthetic_run")
+@when("the synthetic check runs", target_fixture="synthetic_run")
+def synthetic_check_runs(seed):
+    return synthetic.run_check()
+
+
+@when("the synthetic check runs again", target_fixture="synthetic_run")
+def synthetic_check_runs_again(seed):
+    return synthetic.run_check()
+
+
+@given(parsers.parse('partner "{partner}" is back up'))
+@when(parsers.parse('partner "{partner}" is back up'))
+def partner_up(seed, partner):
+    Partner.objects.filter(code=partner).update(simulate_outage=False)
 
 
 @when("I list the active promos", target_fixture="response")
@@ -222,3 +239,27 @@ def refund_amount(response, amount):
 def settlement_net(response, method, amount):
     rows = {r["payment_method"]: r for r in response.json()["rows"]}
     assert rows[method]["net"] == amount, rows[method]
+
+
+@then(parsers.parse("the synthetic check finds {count:d} failures"))
+def synthetic_failures(synthetic_run, count):
+    assert synthetic_run.failed == count, f"{synthetic_run.failed} failed of {synthetic_run.checked}"
+
+
+@then(parsers.parse('the synthetic result for "{partner}" via "{channel}" with "{method:w}" is "{outcome}"'))
+def synthetic_result(synthetic_run, partner, channel, method, outcome):
+    result = SyntheticResult.objects.get(
+        run=synthetic_run, partner__code=partner, channel=channel, payment_method__code=method
+    )
+    assert result.outcome == outcome, f"{result.outcome} ({result.detail})"
+
+
+@then("a synthetic check alert is open")
+def alert_open():
+    assert synthetic.open_alert() is not None, "No open alert"
+
+
+@then("no synthetic check alert is open")
+def no_alert_open():
+    alert = synthetic.open_alert()
+    assert alert is None, f"Open alert: {alert.title}"

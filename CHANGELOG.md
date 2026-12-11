@@ -4,6 +4,7 @@ All notable changes are listed here, newest first.
 
 ## Unreleased
 
+- feat: synthetic transaction check across partner × route × payment type, with alerts, an optional signed webhook and demo outage switches (command, API and ops page)
 - feat: ops refunds delivered orders to the store balance; finance daily settlement per payment type (API and pages)
 ## v1.0.0 - 2026-12-11
 

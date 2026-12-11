@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% block title %}Synthetic check{% endblock %}
+{% block content %}
+<h1>Synthetic check 24/7</h1>
+<p class="muted">Akun probe membeli paket termurah setiap mitra × channel × cara bayar. n/a = kombinasi tidak dijual. Jalankan terus dengan <code>python manage.py synthetic_check --every 300</code>.</p>
+
+{% if alert %}
+ <div class="alert" role="alert">
+  <strong>{{ alert.title }}</strong> · sejak {{ alert.first_seen_at|date:"d M H:i" }} ({{ alert.times_seen }}x berturut-turut){% if alert.acknowledged_by %} · ditangani {{ alert.acknowledged_by.user.first_name }}{% endif %}
+  <pre style="margin:8px 0 0;white-space:pre-wrap;font:inherit">{{ alert.detail }}</pre>
+  {% if not alert.acknowledged_by %}
+  <form method="post" style="margin-top:8px">{% csrf_token %}<input type="hidden" name="action" value="ack"><input type="hidden" name="alert_id" value="{{ alert.pk }}"><button class="secondary">Tandai sudah ditangani</button></form>
+  {% endif %}
+ </div>
+{% elif run %}
+ <div class="ok-banner">Semua kombinasi OK pada check terakhir.</div>
+{% endif %}
+
+<form method="post" style="margin-bottom:16px">{% csrf_token %}<input type="hidden" name="action" value="run"><button>Jalankan sekarang</button></form>
+
+{% if run %}
+<p class="muted">Check terakhir: {{ run.finished_at|date:"d M Y H:i:s" }} · {{ run.target }} · {{ run.checked }} diperiksa, {{ run.failed }} gagal</p>
+{% for code, m in matrix.items %}
+ <h2>{{ m.name }}</h2>
+ <table>
+  <thead><tr><th>Mitra</th>{% for value, label in channels %}<th style="text-align:center">{{ label }}</th>{% endfor %}</tr></thead>
+  <tbody>
+  {% for row in m.rows %}
+   <tr><td>{{ row.partner }}</td>
+   {% for c in row.cells %}<td class="cell {{ c.outcome }}" title="{{ c.detail }}">{% if c.outcome == "ok" %}✓ OK{% elif c.outcome == "failed" %}✕ Gagal{% else %}– n/a{% endif %}</td>{% endfor %}
+   </tr>
+  {% endfor %}
+  </tbody>
+ </table>
+{% endfor %}
+{% else %}
+<p>Belum ada check. Klik <strong>Jalankan sekarang</strong>.</p>
+{% endif %}
+
+<h2>Simulasi gangguan (demo)</h2>
+<p class="muted">Untuk demo saja: membuat mitra atau cara bayar gagal, supaya synthetic check memicu alert.</p>
+<table>
+ <thead><tr><th>Mitra / cara bayar</th><th>Status</th><th></th></tr></thead>
+ <tbody>
+ {% for p in partners %}
+  <tr><td>{{ p.name }}</td><td>{% if p.simulate_outage %}<span class="pill failed">Gangguan</span>{% else %}<span class="pill ok">Normal</span>{% endif %}</td>
+   <td><form method="post">{% csrf_token %}<input type="hidden" name="action" value="outage"><input type="hidden" name="kind" value="partner"><input type="hidden" name="code" value="{{ p.code }}"><input type="hidden" name="down" value="{% if p.simulate_outage %}0{% else %}1{% endif %}"><button class="secondary">{% if p.simulate_outage %}Pulihkan{% else %}Simulasikan gangguan{% endif %}</button></form></td></tr>
+ {% endfor %}
+ {% for m in payment_methods %}
+  <tr><td>{{ m.name }}</td><td>{% if m.simulate_outage %}<span class="pill failed">Gangguan</span>{% else %}<span class="pill ok">Normal</span>{% endif %}</td>
+   <td><form method="post">{% csrf_token %}<input type="hidden" name="action" value="outage"><input type="hidden" name="kind" value="payment_method"><input type="hidden" name="code" value="{{ m.code }}"><input type="hidden" name="down" value="{% if m.simulate_outage %}0{% else %}1{% endif %}"><button class="secondary">{% if m.simulate_outage %}Pulihkan{% else %}Simulasikan gangguan{% endif %}</button></form></td></tr>
+ {% endfor %}
+ </tbody>
+</table>
+{% endblock %}

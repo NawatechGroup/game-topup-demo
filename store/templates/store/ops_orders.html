@@ -7,6 +7,7 @@
  <label>Status
   <select name="status"><option value="">Semua</option>{% for value, label in statuses %}<option value="{{ value }}"{% if value == status %} selected{% endif %}>{{ label }}</option>{% endfor %}</select>
  </label>
+ <label style="display:flex;gap:6px;align-items:center"><input type="checkbox" name="synthetic" value="1"{% if show_synthetic %} checked{% endif %}> Tampilkan transaksi synthetic</label>
  <button class="secondary">Filter</button>
 </form>
 <table>

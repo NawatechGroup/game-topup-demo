@@ -10,6 +10,7 @@ from django.views.decorators.http import require_GET, require_POST
 from . import backoffice
 from . import orders as order_rules
 from . import promos as promo_rules
+from . import synthetic
 from .catalog import catalog as build_catalog
 from .errors import StoreError
 from .utils import read_json
@@ -182,3 +183,86 @@ def settlement(request):
     except StoreError as exc:
         return store_error(exc)
     return JsonResponse(report)
+
+
+def run_json(run):
+    if run is None:
+        return None
+    return {
+        "id": run.pk,
+        "target": run.target,
+        "started_at": run.started_at.isoformat(),
+        "finished_at": run.finished_at.isoformat() if run.finished_at else None,
+        "checked": run.checked,
+        "failed": run.failed,
+        "ok": run.ok,
+    }
+
+
+@require_GET
+@api_login_required
+def synthetic_latest(request):
+    try:
+        synthetic.require_ops(request.user)
+    except StoreError as exc:
+        return store_error(exc)
+    run = synthetic.latest_run()
+    alert = synthetic.open_alert()
+    return JsonResponse(
+        {
+            "run": run_json(run),
+            "matrix": synthetic.matrix(run),
+            "open_alert": synthetic.alert_json(alert) if alert else None,
+        }
+    )
+
+
+@csrf_exempt
+@require_POST
+@api_login_required
+def synthetic_run(request):
+    try:
+        synthetic.require_ops(request.user)
+        run = synthetic.run_check()
+    except StoreError as exc:
+        return store_error(exc)
+    return JsonResponse({"run": run_json(run)}, status=201)
+
+
+@require_GET
+@api_login_required
+def alerts(request):
+    try:
+        synthetic.require_ops(request.user)
+    except StoreError as exc:
+        return store_error(exc)
+    items = synthetic.Alert.objects.select_related("acknowledged_by__user")
+    if request.GET.get("open") == "1":
+        items = items.filter(resolved_at__isnull=True)
+    return JsonResponse({"alerts": [synthetic.alert_json(a) for a in items[:50]]})
+
+
+@csrf_exempt
+@require_POST
+@api_login_required
+def alert_ack(request, alert_id):
+    try:
+        alert = synthetic.acknowledge(request.user, alert_id)
+    except StoreError as exc:
+        return store_error(exc)
+    return JsonResponse({"alert": synthetic.alert_json(alert)})
+
+
+@csrf_exempt
+@require_POST
+@api_login_required
+def outage(request):
+    """Demo switch. Body: {"kind": "partner"|"payment_method", "code": "...", "down": true|false}."""
+    data = read_json(request)
+    if data is None:
+        return error(400, "invalid_json", "Kirim body JSON.")
+    try:
+        item = synthetic.set_outage(request.user, data.get("kind"), data.get("code"), data.get("down"))
+    except StoreError as exc:
+        return store_error(exc)
+    return JsonResponse({"kind": data["kind"], "code": item.code, "down": item.simulate_outage})
