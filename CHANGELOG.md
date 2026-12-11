@@ -4,9 +4,15 @@ All notable changes are listed here, newest first.
 
 ## Unreleased
 
+## v0.2.0 - 2026-12-11
+
+The full claim flow: submit, manager decision, finance payment. Plus test tooling for the QA agent.
+
 - test: shared Gherkin step library, example claim lifecycle scenarios, `tests/qa_agent/` folder, `qa-agent` workflow and `docs/test-conventions.md`
 - feat: finance marks approved claims as paid (API and Payments page)
 - feat: managers approve or reject their team's submitted claims (API and Team approvals page)
+Known limit: category limits are stored but not enforced yet.
+
 ## v0.1.0 - 2026-12-11
 
 First release: employees can submit reimbursement claims and follow them.
