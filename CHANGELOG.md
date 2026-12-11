@@ -4,6 +4,10 @@ All notable changes are listed here, newest first.
 
 ## Unreleased
 
+- chore: replace the HR reimbursement demo with a game top-up store: catalog (games, packages, partners, routes, payment types), roles (player, ops, finance), `seed_demo`, JSON login, `/api/me` and `/api/catalog`
+
+## Earlier versions (HR reimbursement demo, retired)
+
 ## v0.2.0 - 2026-12-11
 
 The full claim flow: submit, manager decision, finance payment. Plus test tooling for the QA agent.

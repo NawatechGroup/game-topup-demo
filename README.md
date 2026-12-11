@@ -1,40 +1,31 @@
-# HR Reimbursement Demo
+# Game Top-up Store Demo
 
-A small Django app for submitting and approving employee expense claims.
-It exists only to demo an AI QA agent: the agent reads each pull request,
-writes test cases, and runs them in CI.
+A small Django store where players top up in-game currency for made-up games.
+It exists only to demo an AI QA agent: the agent reads each pull request and the
+release notes, writes test cases, runs them in CI, and a synthetic transaction
+check watches every source × route × payment type.
 
-**Dummy data only.** No real people, money or company data belong in this repo.
+**Dummy data only.** The games, partners, people and phone numbers are made up.
+No real customer, partner or company data belongs in this repo.
 
-## Branching (trunk-based)
+## What the store does
 
-- `main` is the only long-lived branch. It is protected: changes go in only
-  through a pull request, and force pushes are blocked.
-- Every change goes through a short-lived branch and a pull request,
-  merged with **squash merge**. The branch is deleted after merging.
-
-| Branch | Use |
+| Area | What it covers |
 |---|---|
-| `feat/<short-name>` | a new feature, e.g. `feat/claim-limits` |
-| `fix/<short-name>` | a bug fix |
-| `qa/pr-<number>` | test code written by the QA agent for that PR (e.g. `qa/pr-12`) |
-| `release/<version>` | optional release branch; PRs to it also start the QA agent |
-| `chore/<short-name>` | tooling, CI, docs |
+| Catalog | 3 games, 7 top-up packages, 3 partners (sources), 4 routes (app, web, USSD, outlet), 4 payment types (pulsa, e-wallet, virtual account, store balance) |
 
-Agent tests live in `tests/qa_agent/`. The QA agent's result is the `qa-gate`
-status check on each PR (see the integration contract NWT-GOO-QA-INT-001).
+## Roles
 
-## Commit and PR titles
+| User | Role | Notes |
+|---|---|---|
+| `andi` | player | store balance Rp 50.000 |
+| `eka` | player | store balance Rp 0 |
+| `budi` | ops | customer support and monitoring |
+| `citra` | finance | settlement reports |
+| `dewi` | player | **locked account** (inactive), used to show an environment issue |
+| `probe` | player | account for the synthetic transaction check; left out of reports |
 
-Start with a type: `feat:`, `fix:`, `test:`, `chore:` or `docs:`.
-Example: `feat: reject claims above the category limit`.
-The PR description says what changed, why, and how it was tested
-(see the PR template). The QA agent reads these, so write them clearly.
-
-## Releases
-
-Tag `main` with a version (`v0.1.0`, `v0.2.0`, ...) and add release notes
-on GitHub Releases and in `CHANGELOG.md`.
+All demo users share the password in `store/demo_data.py`.
 
 ## How to run
 
@@ -45,31 +36,17 @@ python -m venv .venv
 # Windows: .venv\Scripts\activate    macOS/Linux: source .venv/bin/activate
 pip install -r requirements.txt
 python manage.py migrate
+python manage.py seed_demo      # load or reset the dummy data; safe to run again
 python manage.py runserver
 ```
 
-Load the dummy data (safe to run again):
-
-```bash
-python manage.py seed_demo
-```
-
-| User | Role | Notes |
-|---|---|---|
-| `budi` | manager | manages andi, eka and dewi |
-| `citra` | finance | pays approved claims |
-| `andi`, `eka` | employee | |
-| `dewi` | employee | **locked account** (inactive), used to show an environment issue |
-
-All demo users share the password in `claims/demo_data.py`.
-
-Health check: <http://127.0.0.1:8000/healthz>
+Open <http://127.0.0.1:8000>. Health check: <http://127.0.0.1:8000/healthz>
 
 ## Tests
 
 ```bash
-pytest                          # everything except the agent's folder is collected by CI
 pytest --ignore=tests/qa_agent  # what the `ci` check runs
+pytest tests/qa_agent           # tests written by the QA agent
 ```
 
 Test conventions, shared fixtures and the Gherkin step list: [docs/test-conventions.md](docs/test-conventions.md).
@@ -79,4 +56,35 @@ Two workflows run in GitHub Actions:
 | Workflow | Runs | Status check |
 |---|---|---|
 | `ci` | every PR to `main` or `release/**`, and every push to `main` | `ci` |
-| `qa-agent` | pushes to `qa/**` (tests written by the QA agent) | none; the agent writes `qa-gate` |
+| `qa-agent` | pushes to `qa/**` (tests written by the QA agent), or started by hand | none; the agent writes `qa-gate` |
+
+## Branching (trunk-based)
+
+- `main` is the only long-lived branch. It is protected: changes go in only
+  through a pull request with a passing `ci` check, and force pushes are blocked.
+- Every change goes through a short-lived branch and a pull request,
+  merged with **squash merge**. The branch is deleted after merging.
+
+| Branch | Use |
+|---|---|
+| `feat/<short-name>` | a new feature, e.g. `feat/promo-claim-limit` |
+| `fix/<short-name>` | a bug fix |
+| `qa/pr-<number>` | test code written by the QA agent for that PR (e.g. `qa/pr-12`) |
+| `release/<version>` | optional release branch; PRs to it also start the QA agent |
+| `chore/<short-name>` | tooling, CI, docs |
+
+Agent tests live in `tests/qa_agent/`. The QA agent's result is the `qa-gate`
+status check on each PR. It is advice for the person who decides go or no-go;
+the agent can't merge.
+
+## Commit and PR titles
+
+Start with a type: `feat:`, `fix:`, `test:`, `chore:` or `docs:`.
+Example: `feat: limit promo claims per player`.
+The PR description says what changed, why, and how it was tested
+(see the PR template). The QA agent reads these, so write them clearly.
+
+## Releases
+
+Tag `main` with a version and add release notes on GitHub Releases and in
+`CHANGELOG.md`. The QA agent also reads the release notes.
