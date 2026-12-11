@@ -14,10 +14,16 @@ api_urlpatterns = [
     path("orders/<int:order_id>", api.order_detail, name="order_detail"),
     path("orders/<int:order_id>/refund", api.refund, name="refund"),
     path("finance/settlement", api.settlement, name="settlement"),
+    path("ops/synthetic/latest", api.synthetic_latest, name="synthetic_latest"),
+    path("ops/synthetic/run", api.synthetic_run, name="synthetic_run"),
+    path("ops/alerts", api.alerts, name="alerts"),
+    path("ops/alerts/<int:alert_id>/ack", api.alert_ack, name="alert_ack"),
+    path("ops/outage", api.outage, name="outage"),
 ]
 
 urlpatterns = [
     path("", views.home, name="home"),
     path("ops/orders", views.ops_orders, name="ops_orders"),
+    path("ops/synthetic", views.ops_synthetic, name="ops_synthetic"),
     path("finance/settlement", views.finance_settlement, name="finance_settlement"),
 ]

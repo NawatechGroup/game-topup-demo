@@ -16,6 +16,7 @@ No real customer, partner or company data belongs in this repo.
 | Top-up | A player buys a package through a route and pays; the order is delivered with a voucher code, or fails if the payment type or partner is down |
 | Promo | Cashback promo codes with a minimum purchase, validity dates and a total quota; the cashback goes to the store balance |
 | Back office | Ops sees all orders and refunds delivered ones; finance sees the daily settlement per payment type |
+| Synthetic check | A probe account buys a top-up for every partner × route × payment type; failures open an alert for ops |
 
 ## Roles
 
@@ -44,6 +45,30 @@ python manage.py runserver
 ```
 
 Open <http://127.0.0.1:8000>. Health check: <http://127.0.0.1:8000/healthz>
+
+## Synthetic transaction check
+
+```bash
+python manage.py synthetic_check                                  # one run, inside this process
+python manage.py synthetic_check --base-url http://127.0.0.1:8000 # one run against a running server
+python manage.py synthetic_check --base-url http://127.0.0.1:8000 --every 300  # 24/7, every 5 minutes
+```
+
+The exit code is 1 when a combination fails. Ops sees the matrix, the open alert and the
+demo outage switches at `/ops/synthetic` (log in as `budi`).
+
+| Environment variable | Use |
+|---|---|
+| `ALERT_WEBHOOK_URL` | optional: POST each new alert and each recovery there as JSON |
+| `ALERT_WEBHOOK_SECRET` | optional: sign the body; header `X-Signature-256: sha256=<hmac>` |
+| `SYNTHETIC_PASSWORD` | password of the `probe` account when `--base-url` is used (default: the demo password) |
+
+## Demo script
+
+1. Log in as `andi`, top up "300 Permata" with e-wallet and promo `HEMAT10`: voucher code and cashback.
+2. Log in as `budi`, open **Synthetic check**, click **Jalankan sekarang**: all ✓ OK.
+3. Click **Simulasikan gangguan** for Mitra B, run again: 11 ✕ Gagal and a red alert.
+4. Click **Pulihkan** and run again: the alert closes.
 
 ## Tests
 

@@ -29,6 +29,12 @@
  .pill{display:inline-block;padding:1px 10px;border-radius:20px;font-size:12px;font-weight:600;background:#eef1f6}
  .pill.delivered,.pill.ok{background:#e6f4ea;color:#0b5a1e}
  .pill.failed{background:#fde7e9;color:#a4262c}
+ .alert{background:#fde7e9;color:#7a1c22;border:1px solid #f1b8bd;border-radius:8px;padding:12px 16px;margin-bottom:16px}
+ .ok-banner{background:#e6f4ea;color:#0b5a1e;border-radius:8px;padding:12px 16px;margin-bottom:16px}
+ td.cell{text-align:center;white-space:nowrap}
+ td.cell.failed{background:#fde7e9;color:#a4262c;font-weight:600;outline:2px solid #c50f1f;outline-offset:-2px}
+ td.cell.ok{color:#0b5a1e}
+ td.cell.na{color:var(--muted)}
  .pill.refunded{background:#e9f6ff;color:#0050ae}
  .muted{color:var(--muted);font-size:13px}
  .grid{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}
@@ -40,7 +46,7 @@
  <strong>Toko Top-up</strong>
  {% if user.is_authenticated %}
   <a href="{% url 'store:home' %}">Beranda</a>
-  {% if user.profile.role == "ops" %}<a href="{% url 'store:ops_orders' %}">Transaksi</a>{% endif %}
+  {% if user.profile.role == "ops" %}<a href="{% url 'store:ops_orders' %}">Transaksi</a> <a href="{% url 'store:ops_synthetic' %}">Synthetic check</a>{% endif %}
   {% if user.profile.role == "finance" %}<a href="{% url 'store:finance_settlement' %}">Settlement</a>{% endif %}
   {% block nav %}{% endblock %}
   <span class="who">{{ user.first_name|default:user.username }}{% if user.profile %} · {{ user.profile.get_role_display }}{% endif %}</span>

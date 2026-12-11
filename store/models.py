@@ -174,3 +174,61 @@ class PromoClaim(models.Model):
 
     class Meta:
         ordering = ["-created_at", "-id"]
+
+
+class SyntheticRun(models.Model):
+    """One run of the synthetic transaction check across partner × route × payment type."""
+
+    started_at = models.DateTimeField(auto_now_add=True)
+    finished_at = models.DateTimeField(null=True, blank=True)
+    target = models.CharField(max_length=200, help_text="'in-process' or the base URL that was checked")
+    checked = models.PositiveIntegerField(default=0)
+    failed = models.PositiveIntegerField(default=0)
+
+    class Meta:
+        ordering = ["-started_at", "-id"]
+
+    @property
+    def ok(self):
+        return self.failed == 0
+
+
+class SyntheticOutcome(models.TextChoices):
+    OK = "ok", "OK"
+    FAILED = "failed", "Gagal"
+    NOT_SOLD = "na", "n/a"
+
+
+class SyntheticResult(models.Model):
+    run = models.ForeignKey(SyntheticRun, on_delete=models.CASCADE, related_name="results")
+    partner = models.ForeignKey(Partner, on_delete=models.CASCADE)
+    channel = models.CharField(max_length=20, choices=Channel.choices)
+    payment_method = models.ForeignKey(PaymentMethod, on_delete=models.CASCADE)
+    outcome = models.CharField(max_length=10, choices=SyntheticOutcome.choices)
+    detail = models.CharField(max_length=200, blank=True)
+    latency_ms = models.PositiveIntegerField(default=0)
+
+    class Meta:
+        ordering = ["payment_method__code", "partner__code", "channel"]
+
+
+class Alert(models.Model):
+    """An open problem found by the synthetic check. One open alert at a time; it closes when a run passes."""
+
+    source = models.CharField(max_length=40, default="synthetic_check")
+    severity = models.CharField(max_length=20, default="critical")
+    title = models.CharField(max_length=200)
+    detail = models.TextField(blank=True)
+    first_seen_at = models.DateTimeField(auto_now_add=True)
+    last_seen_at = models.DateTimeField()
+    times_seen = models.PositiveIntegerField(default=1)
+    resolved_at = models.DateTimeField(null=True, blank=True)
+    acknowledged_by = models.ForeignKey(Profile, null=True, blank=True, on_delete=models.SET_NULL)
+    acknowledged_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["-first_seen_at", "-id"]
+
+    @property
+    def is_open(self):
+        return self.resolved_at is None
