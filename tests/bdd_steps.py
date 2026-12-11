@@ -103,6 +103,21 @@ def buy_with_promo(actor, post_json, product, channel, method, code):
     return post_json(actor, "/api/orders", body)
 
 
+@when(parsers.parse('I refund the order with reason "{reason}"'), target_fixture="response")
+def refund(actor, post_json, order, reason):
+    return post_json(actor, f"/api/orders/{order.pk}/refund", {"reason": reason})
+
+
+@when("I refund the order without a reason", target_fixture="response")
+def refund_without_reason(actor, post_json, order):
+    return post_json(actor, f"/api/orders/{order.pk}/refund", {})
+
+
+@when("I open today's settlement", target_fixture="response")
+def open_settlement(actor):
+    return actor.get("/api/finance/settlement")
+
+
 @when("I list the active promos", target_fixture="response")
 def list_promos(actor):
     return actor.get("/api/promos")
@@ -196,3 +211,14 @@ def cashback_is(response, amount):
 @then(parsers.parse('promo "{code}" has {count:d} claims'))
 def promo_claims(code, count):
     assert PromoClaim.objects.filter(promo__code=code).count() == count
+
+
+@then(parsers.parse("the refund amount is {amount:d}"))
+def refund_amount(response, amount):
+    assert _order_from(response)["refund_amount"] == amount
+
+
+@then(parsers.parse('the settlement net for "{method}" is {amount:d}'))
+def settlement_net(response, method, amount):
+    rows = {r["payment_method"]: r for r in response.json()["rows"]}
+    assert rows[method]["net"] == amount, rows[method]

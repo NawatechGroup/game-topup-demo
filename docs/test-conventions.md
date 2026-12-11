@@ -47,6 +47,8 @@ Other fixtures: `seed`, `products`, `games`, `partners`, `payment_methods` (dict
 | `When I buy "<product>" via "<channel>" with "<method>"` | `POST /api/orders` |
 | `When I buy "<product>" via "<channel>" with "<method>" using promo "<code>"` | `POST /api/orders` with `promo_code` |
 | `When I list the active promos` | `GET /api/promos` |
+| `When I refund the order with reason "<reason>"` / `When I refund the order without a reason` | `POST /api/orders/<id>/refund` |
+| `When I open today's settlement` | `GET /api/finance/settlement` |
 | `When I open the order` | `GET /api/orders/<id>` |
 | `When I list orders with scope "<mine/all>"` | `GET /api/orders?scope=...` |
 | `Then the response status is <code>` | HTTP status |
@@ -60,6 +62,8 @@ Other fixtures: `seed`, `products`, `games`, `partners`, `payment_methods` (dict
 | `Then <n> orders are saved` | rows in the database |
 | `Then the cashback is <amount>` | `order.cashback` in the response |
 | `Then promo "<code>" has <n> claims` | claims in the database |
+| `Then the refund amount is <amount>` | `order.refund_amount` |
+| `Then the settlement net for "<method>" is <amount>` | one row of the settlement report |
 
 Write amounts as plain integers (`70000`, not `70.000`).
 
@@ -83,6 +87,12 @@ Write amounts as plain integers (`70000`, not `70.000`).
 | Total claims must stay within the promo quota | `promo_quota_exhausted` |
 | Cashback = price × percent, capped at the promo's maximum; credited to the store balance | |
 | A failed top-up uses no promo and gives no cashback | |
+| Only ops refunds | `not_ops` (403) |
+| Only delivered orders can be refunded, once | `invalid_status` (409) |
+| A refund needs a reason, at most 200 characters | `reason_required`, `reason_too_long` |
+| Refund = price − cashback, back to the store balance | |
+| Only finance sees the settlement; date is `YYYY-MM-DD`, default today (WIB) | `not_finance` (403), `invalid_date` |
+| Settlement per payment type: gross = delivered + refunded prices; net = gross − cashback − refunds; synthetic orders left out | |
 
 ## Demo promos
 

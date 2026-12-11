@@ -4,6 +4,7 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.shortcuts import redirect, render
 
+from . import backoffice
 from . import orders as order_rules
 from . import promos as promo_rules
 from .catalog import catalog
@@ -45,3 +46,42 @@ def home(request):
         context["orders"] = order_rules.orders_for(request.user, "mine")[:20]
         context["promos"] = promo_rules.active_promos()
     return render(request, "store/home.html", context)
+
+
+def _role(request):
+    profile = getattr(request.user, "profile", None)
+    return profile.role if profile else None
+
+
+@login_required
+def ops_orders(request):
+    """Ops: all orders, newest first, with refunds."""
+    if _role(request) != Role.OPS:
+        return no_access(request)
+    if request.method == "POST":
+        try:
+            order = backoffice.refund_order(request.user, int(request.POST.get("order_id", 0)), request.POST.get("reason"))
+        except (StoreError, ValueError) as exc:
+            messages.error(request, getattr(exc, "message", "Permintaan tidak valid."))
+        else:
+            messages.success(request, f"Order #{order.pk} di-refund {promo_rules.rupiah(order.refund_amount)} ke saldo toko.")
+        return redirect("store:ops_orders")
+    status = request.GET.get("status") or None
+    try:
+        items = order_rules.orders_for(request.user, "all", status)[:50]
+    except StoreError as exc:
+        messages.error(request, exc.message)
+        items = []
+    return render(request, "store/ops_orders.html", {"orders": items, "status": status, "statuses": OrderStatus.choices})
+
+
+@login_required
+def finance_settlement(request):
+    if _role(request) != Role.FINANCE:
+        return no_access(request)
+    try:
+        report = backoffice.settlement(request.user, backoffice.parse_day(request.GET.get("date")))
+    except StoreError as exc:
+        messages.error(request, exc.message)
+        report = backoffice.settlement(request.user, backoffice.parse_day(None))
+    return render(request, "store/settlement.html", {"report": report})

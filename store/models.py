@@ -149,6 +149,12 @@ class Order(models.Model):
     delivered_at = models.DateTimeField(null=True, blank=True)
     promo = models.ForeignKey(Promo, null=True, blank=True, on_delete=models.PROTECT, related_name="orders")
     cashback = models.PositiveIntegerField(default=0, help_text="IDR credited to the store balance")
+    refund_amount = models.PositiveIntegerField(default=0, help_text="IDR returned to the store balance")
+    refund_reason = models.CharField(max_length=200, blank=True)
+    refunded_by = models.ForeignKey(
+        Profile, null=True, blank=True, on_delete=models.PROTECT, related_name="refunded_orders"
+    )
+    refunded_at = models.DateTimeField(null=True, blank=True)
 
     class Meta:
         ordering = ["-created_at", "-id"]
