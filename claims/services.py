@@ -4,7 +4,7 @@ import datetime
 
 from django.utils import timezone
 
-from .models import Category, Claim, ClaimStatus
+from .models import Category, Claim, ClaimStatus, Role
 
 MAX_CLAIM_AGE_DAYS = 90
 MAX_DESCRIPTION_LENGTH = 200
@@ -66,15 +66,31 @@ def submit_claim(user, category_code, amount, expense_date, description=""):
     )
 
 
-def claims_for(user, scope="mine"):
-    """Claims the user may list. scope: mine."""
+def claims_for(user, scope="mine", status=None):
+    """Claims the user may list. scope: mine, or team (managers: their direct reports)."""
+    employee = user.employee
+    base = Claim.objects.select_related("category", "employee__user")
     if scope == "mine":
-        return Claim.objects.filter(employee=user.employee).select_related("category", "employee__user")
-    raise ClaimError("invalid_scope", f"Unknown scope '{scope}'.")
+        items = base.filter(employee=employee)
+    elif scope == "team":
+        if employee.role != Role.MANAGER:
+            raise ClaimError("not_manager", "Only managers can see team claims.", status=403)
+        items = base.filter(employee__manager=employee)
+    else:
+        raise ClaimError("invalid_scope", f"Unknown scope '{scope}'.")
+    if status:
+        if status not in ClaimStatus.values:
+            raise ClaimError("invalid_status_filter", f"Unknown status '{status}'.")
+        items = items.filter(status=status)
+    return items
+
+
+def is_manager_of(user, claim):
+    return claim.employee.manager_id is not None and claim.employee.manager_id == user.employee.pk
 
 
 def can_view(user, claim):
-    return claim.employee_id == user.employee.pk
+    return claim.employee_id == user.employee.pk or is_manager_of(user, claim)
 
 
 def get_claim_for(user, claim_id):
@@ -82,3 +98,32 @@ def get_claim_for(user, claim_id):
     if claim is None or not can_view(user, claim):
         raise ClaimError("not_found", "Claim not found.", status=404)
     return claim
+
+
+def _decide(user, claim_id, new_status, note):
+    claim = get_claim_for(user, claim_id)
+    if not is_manager_of(user, claim):
+        raise ClaimError("not_manager", "Only the employee's manager can decide on this claim.", status=403)
+    if claim.status != ClaimStatus.SUBMITTED:
+        raise ClaimError("invalid_status", f"Only submitted claims can be decided; this one is {claim.status}.", status=409)
+    note = (note or "").strip()
+    if len(note) > MAX_DESCRIPTION_LENGTH:
+        raise ClaimError("note_too_long", f"Keep the note under {MAX_DESCRIPTION_LENGTH} characters.")
+    claim.status = new_status
+    claim.decided_by = user.employee
+    claim.decided_at = timezone.now()
+    claim.decision_note = note
+    claim.save(update_fields=["status", "decided_by", "decided_at", "decision_note"])
+    return claim
+
+
+def approve_claim(user, claim_id, note=""):
+    """The employee's manager approves a submitted claim."""
+    return _decide(user, claim_id, ClaimStatus.APPROVED, note)
+
+
+def reject_claim(user, claim_id, note):
+    """The employee's manager rejects a submitted claim. A reason is required."""
+    if not (note or "").strip():
+        raise ClaimError("note_required", "Give a reason when rejecting a claim.")
+    return _decide(user, claim_id, ClaimStatus.REJECTED, note)
