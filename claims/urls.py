@@ -1,6 +1,6 @@
 from django.urls import path
 
-from . import api
+from . import api, views
 
 app_name = "claims"
 
@@ -9,4 +9,10 @@ api_urlpatterns = [
     path("auth/logout", api.logout_view, name="api_logout"),
     path("me", api.me, name="api_me"),
     path("categories", api.categories, name="api_categories"),
+    path("claims", api.claims, name="api_claims"),
+    path("claims/<int:claim_id>", api.claim_detail, name="api_claim_detail"),
+]
+
+urlpatterns = [
+    path("", views.my_claims, name="my_claims"),
 ]

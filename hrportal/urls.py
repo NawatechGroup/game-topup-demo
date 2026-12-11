@@ -12,6 +12,8 @@ def healthz(request):
 
 urlpatterns = [
     path("admin/", admin.site.urls),
+    path("accounts/", include("django.contrib.auth.urls")),
+    path("", include("claims.urls")),
     path("healthz", healthz, name="healthz"),
     path("api/", include((api_urlpatterns, "claims"), namespace="api")),
 ]
