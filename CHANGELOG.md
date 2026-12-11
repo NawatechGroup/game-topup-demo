@@ -4,6 +4,8 @@ All notable changes are listed here, newest first.
 
 ## Unreleased
 
+- feat: limit promo claims per player (`promo_limit_reached`)
+
 ## v1.1.0 - 2026-12-11
 
 Back office and 24/7 monitoring.
