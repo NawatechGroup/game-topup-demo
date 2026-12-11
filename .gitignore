@@ -221,3 +221,13 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# --- project additions ---
+.env.*
+!.env.example
+*.sqlite3
+media/
+staticfiles/
+reports/
+.idea/
+.vscode/
