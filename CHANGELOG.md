@@ -4,6 +4,7 @@ All notable changes are listed here, newest first.
 
 ## Unreleased
 
+- feat: ops refunds delivered orders to the store balance; finance daily settlement per payment type (API and pages)
 ## v1.0.0 - 2026-12-11
 
 First release of the game top-up store.

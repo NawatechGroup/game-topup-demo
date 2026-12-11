@@ -40,6 +40,8 @@
  <strong>Toko Top-up</strong>
  {% if user.is_authenticated %}
   <a href="{% url 'store:home' %}">Beranda</a>
+  {% if user.profile.role == "ops" %}<a href="{% url 'store:ops_orders' %}">Transaksi</a>{% endif %}
+  {% if user.profile.role == "finance" %}<a href="{% url 'store:finance_settlement' %}">Settlement</a>{% endif %}
   {% block nav %}{% endblock %}
   <span class="who">{{ user.first_name|default:user.username }}{% if user.profile %} · {{ user.profile.get_role_display }}{% endif %}</span>
   <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button>Keluar</button></form>

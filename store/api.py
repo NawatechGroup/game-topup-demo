@@ -7,6 +7,7 @@ from django.http import JsonResponse
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_GET, require_POST
 
+from . import backoffice
 from . import orders as order_rules
 from . import promos as promo_rules
 from .catalog import catalog as build_catalog
@@ -96,6 +97,10 @@ def order_json(order):
         "delivered_at": order.delivered_at.isoformat() if order.delivered_at else None,
         "promo_code": order.promo.code if order.promo else None,
         "cashback": order.cashback,
+        "refund_amount": order.refund_amount,
+        "refund_reason": order.refund_reason,
+        "refunded_by": order.refunded_by.user.username if order.refunded_by else None,
+        "refunded_at": order.refunded_at.isoformat() if order.refunded_at else None,
     }
 
 
@@ -153,3 +158,27 @@ def promo_json(promo):
 @api_login_required
 def promos(request):
     return JsonResponse({"promos": [promo_json(p) for p in promo_rules.active_promos()]})
+
+
+@csrf_exempt
+@require_POST
+@api_login_required
+def refund(request, order_id):
+    data = read_json(request)
+    if data is None:
+        return error(400, "invalid_json", "Kirim body JSON.")
+    try:
+        order = backoffice.refund_order(request.user, order_id, data.get("reason", ""))
+    except StoreError as exc:
+        return store_error(exc)
+    return JsonResponse({"order": order_json(order)})
+
+
+@require_GET
+@api_login_required
+def settlement(request):
+    try:
+        report = backoffice.settlement(request.user, backoffice.parse_day(request.GET.get("date")))
+    except StoreError as exc:
+        return store_error(exc)
+    return JsonResponse(report)

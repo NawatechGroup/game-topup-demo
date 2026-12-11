@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% load rupiah %}
+{% block title %}Settlement{% endblock %}
+{% block content %}
+<h1>Settlement harian</h1>
+<form method="get" class="card" style="display:flex;gap:10px;align-items:end;margin-bottom:12px">
+ <label>Tanggal <input type="date" name="date" value="{{ report.date }}"></label>
+ <button class="secondary">Tampilkan</button>
+</form>
+<p class="muted">Order yang dibuat pada {{ report.date }} (WIB), tanpa transaksi synthetic check. Net = gross − cashback − refund.</p>
+<table>
+ <thead><tr><th>Cara bayar</th><th>Berhasil</th><th>Refund</th><th>Gagal</th><th>Gross</th><th>Cashback</th><th>Refund (Rp)</th><th>Net</th></tr></thead>
+ <tbody>
+ {% for r in report.rows %}
+  <tr><td>{{ r.name }}</td><td class="num">{{ r.delivered }}</td><td class="num">{{ r.refunded }}</td><td class="num">{{ r.failed }}</td><td class="num">{{ r.gross|rp }}</td><td class="num">{{ r.cashback|rp }}</td><td class="num">{{ r.refunds|rp }}</td><td class="num"><strong>{{ r.net|rp }}</strong></td></tr>
+ {% endfor %}
+  <tr><th>Total</th><th class="num">{{ report.total.delivered }}</th><th class="num">{{ report.total.refunded }}</th><th class="num">{{ report.total.failed }}</th><th class="num">{{ report.total.gross|rp }}</th><th class="num">{{ report.total.cashback|rp }}</th><th class="num">{{ report.total.refunds|rp }}</th><th class="num">{{ report.total.net|rp }}</th></tr>
+ </tbody>
+</table>
+{% endblock %}
