@@ -7,6 +7,7 @@ from django.http import JsonResponse
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_GET, require_POST
 
+from . import services
 from .models import Category
 from .utils import read_json
 
@@ -73,3 +74,58 @@ def me(request):
 def categories(request):
     items = Category.objects.filter(is_active=True)
     return JsonResponse({"categories": [category_json(c) for c in items]})
+
+
+def claim_json(claim):
+    return {
+        "id": claim.pk,
+        "employee": claim.employee.user.username,
+        "category": claim.category.code,
+        "amount": claim.amount,
+        "expense_date": claim.expense_date.isoformat(),
+        "description": claim.description,
+        "status": claim.status,
+        "created_at": claim.created_at.isoformat(),
+    }
+
+
+def claim_error(exc):
+    return error(exc.status, exc.code, exc.message)
+
+
+@csrf_exempt
+@api_login_required
+def claims(request):
+    """GET: list claims (?scope=mine). POST: submit a claim."""
+    if request.method == "GET":
+        try:
+            items = services.claims_for(request.user, request.GET.get("scope", "mine"))
+        except services.ClaimError as exc:
+            return claim_error(exc)
+        return JsonResponse({"claims": [claim_json(c) for c in items]})
+    if request.method == "POST":
+        data = read_json(request)
+        if data is None:
+            return error(400, "invalid_json", "Send a JSON body.")
+        try:
+            claim = services.submit_claim(
+                request.user,
+                data.get("category"),
+                data.get("amount"),
+                data.get("expense_date"),
+                data.get("description", ""),
+            )
+        except services.ClaimError as exc:
+            return claim_error(exc)
+        return JsonResponse({"claim": claim_json(claim)}, status=201)
+    return error(405, "method_not_allowed", "Use GET or POST.")
+
+
+@require_GET
+@api_login_required
+def claim_detail(request, claim_id):
+    try:
+        claim = services.get_claim_for(request.user, claim_id)
+    except services.ClaimError as exc:
+        return claim_error(exc)
+    return JsonResponse({"claim": claim_json(claim)})

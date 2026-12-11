@@ -39,3 +39,26 @@ class Category(models.Model):
 
     def __str__(self):
         return self.name
+
+
+class ClaimStatus(models.TextChoices):
+    SUBMITTED = "submitted", "Submitted"
+    APPROVED = "approved", "Approved"
+    REJECTED = "rejected", "Rejected"
+    PAID = "paid", "Paid"
+
+
+class Claim(models.Model):
+    employee = models.ForeignKey(Employee, on_delete=models.PROTECT, related_name="claims")
+    category = models.ForeignKey(Category, on_delete=models.PROTECT, related_name="claims")
+    amount = models.PositiveIntegerField(help_text="IDR")
+    expense_date = models.DateField()
+    description = models.CharField(max_length=200, blank=True)
+    status = models.CharField(max_length=20, choices=ClaimStatus.choices, default=ClaimStatus.SUBMITTED)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at", "-id"]
+
+    def __str__(self):
+        return f"Claim #{self.pk} {self.category.code} {self.amount} ({self.status})"

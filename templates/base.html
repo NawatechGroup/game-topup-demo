@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}HR Reimbursement{% endblock %} · Demo</title>
+<style>
+ body{font:16px/1.5 system-ui,sans-serif;margin:0;color:#1d2433;background:#f6f7fb}
+ header{background:#1f3a8a;color:#fff;padding:12px 24px;display:flex;gap:20px;align-items:center;flex-wrap:wrap}
+ header a,header button{color:#fff;font:inherit;background:none;border:0;cursor:pointer;text-decoration:underline}
+ main{max-width:960px;margin:24px auto;padding:0 16px}
+ .banner{background:#fff3c4;padding:6px 24px;font-size:14px}
+ table{width:100%;border-collapse:collapse;background:#fff}
+ th,td{text-align:left;padding:8px;border-bottom:1px solid #e3e6ec}
+ td.num{text-align:right;white-space:nowrap}
+ form.card{background:#fff;padding:16px;border:1px solid #e3e6ec;border-radius:8px;display:grid;gap:10px;max-width:420px}
+ input,select,button{font:inherit;padding:8px}
+ .msg-error{color:#b42318}.msg-success{color:#067647}
+ .status{font-weight:600}
+</style>
+</head>
+<body>
+<div class="banner">Demo app with dummy data only.</div>
+<header>
+ <strong>HR Reimbursement</strong>
+ {% if user.is_authenticated %}
+  <a href="{% url 'claims:my_claims' %}">My claims</a>
+  {% block nav %}{% endblock %}
+  <span>{{ user.first_name|default:user.username }}</span>
+  <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button>Log out</button></form>
+ {% endif %}
+</header>
+<main>
+ {% for m in messages %}<p class="msg-{{ m.tags }}" role="status">{{ m }}</p>{% endfor %}
+ {% block content %}{% endblock %}
+</main>
+</body>
+</html>
