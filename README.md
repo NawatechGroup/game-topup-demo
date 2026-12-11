@@ -72,6 +72,8 @@ pytest                          # everything except the agent's folder is collec
 pytest --ignore=tests/qa_agent  # what the `ci` check runs
 ```
 
+Test conventions, shared fixtures and the Gherkin step list: [docs/test-conventions.md](docs/test-conventions.md).
+
 Two workflows run in GitHub Actions:
 
 | Workflow | Runs | Status check |
