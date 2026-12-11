@@ -38,4 +38,28 @@ on GitHub Releases and in `CHANGELOG.md`.
 
 ## How to run
 
-Coming in the next step (Django project setup).
+Needs Python 3.12.
+
+```bash
+python -m venv .venv
+# Windows: .venv\Scripts\activate    macOS/Linux: source .venv/bin/activate
+pip install -r requirements.txt
+python manage.py migrate
+python manage.py runserver
+```
+
+Health check: <http://127.0.0.1:8000/healthz>
+
+## Tests
+
+```bash
+pytest                          # everything except the agent's folder is collected by CI
+pytest --ignore=tests/qa_agent  # what the `ci` check runs
+```
+
+Two workflows run in GitHub Actions:
+
+| Workflow | Runs | Status check |
+|---|---|---|
+| `ci` | every PR to `main` or `release/**`, and every push to `main` | `ci` |
+| `qa-agent` | pushes to `qa/**` (tests written by the QA agent) | none; the agent writes `qa-gate` |
