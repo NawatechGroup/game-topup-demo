@@ -4,7 +4,13 @@ All notable changes are listed here, newest first.
 
 ## Unreleased
 
+## v0.1.0 - 2026-12-11
+
+First release: employees can submit reimbursement claims and follow them.
+
 - feat: employees submit claims and see their own history (API and web page)
 - feat: employee, manager and finance roles; claim categories with a limit per claim; `seed_demo` command; JSON login, `/api/me` and `/api/categories`
 - chore: Django 5.2 project, pytest setup and the `ci` workflow
 - chore: repository setup (README, PR template, changelog)
+
+Known limits: category limits are stored but not enforced yet; claims can't be approved or paid yet.
