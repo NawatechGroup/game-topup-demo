@@ -57,3 +57,24 @@ def team_claims(request):
         "claims/team_claims.html",
         {"claims": services.claims_for(request.user, "team", ClaimStatus.SUBMITTED)},
     )
+
+
+@login_required
+def payments(request):
+    """Finance pays approved claims."""
+    employee = getattr(request.user, "employee", None)
+    if employee is None or employee.role != Role.FINANCE:
+        return render(request, "claims/no_profile.html", status=403)
+    if request.method == "POST":
+        try:
+            claim = services.pay_claim(request.user, int(request.POST.get("claim_id", 0)))
+        except (services.ClaimError, ValueError) as exc:
+            messages.error(request, getattr(exc, "message", "Invalid request."))
+        else:
+            messages.success(request, f"Claim #{claim.pk} paid.")
+            return redirect("claims:payments")
+    return render(
+        request,
+        "claims/payments.html",
+        {"claims": services.claims_for(request.user, "all", ClaimStatus.APPROVED)},
+    )

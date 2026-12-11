@@ -67,7 +67,7 @@ def submit_claim(user, category_code, amount, expense_date, description=""):
 
 
 def claims_for(user, scope="mine", status=None):
-    """Claims the user may list. scope: mine, or team (managers: their direct reports)."""
+    """Claims the user may list. scope: mine, team (managers: direct reports) or all (finance)."""
     employee = user.employee
     base = Claim.objects.select_related("category", "employee__user")
     if scope == "mine":
@@ -76,6 +76,10 @@ def claims_for(user, scope="mine", status=None):
         if employee.role != Role.MANAGER:
             raise ClaimError("not_manager", "Only managers can see team claims.", status=403)
         items = base.filter(employee__manager=employee)
+    elif scope == "all":
+        if employee.role != Role.FINANCE:
+            raise ClaimError("not_finance", "Only finance can see all claims.", status=403)
+        items = base
     else:
         raise ClaimError("invalid_scope", f"Unknown scope '{scope}'.")
     if status:
@@ -90,7 +94,11 @@ def is_manager_of(user, claim):
 
 
 def can_view(user, claim):
-    return claim.employee_id == user.employee.pk or is_manager_of(user, claim)
+    return (
+        claim.employee_id == user.employee.pk
+        or is_manager_of(user, claim)
+        or user.employee.role == Role.FINANCE
+    )
 
 
 def get_claim_for(user, claim_id):
@@ -127,3 +135,17 @@ def reject_claim(user, claim_id, note):
     if not (note or "").strip():
         raise ClaimError("note_required", "Give a reason when rejecting a claim.")
     return _decide(user, claim_id, ClaimStatus.REJECTED, note)
+
+
+def pay_claim(user, claim_id):
+    """Finance marks an approved claim as paid."""
+    claim = get_claim_for(user, claim_id)
+    if user.employee.role != Role.FINANCE:
+        raise ClaimError("not_finance", "Only finance can mark claims as paid.", status=403)
+    if claim.status != ClaimStatus.APPROVED:
+        raise ClaimError("invalid_status", f"Only approved claims can be paid; this one is {claim.status}.", status=409)
+    claim.status = ClaimStatus.PAID
+    claim.paid_by = user.employee
+    claim.paid_at = timezone.now()
+    claim.save(update_fields=["status", "paid_by", "paid_at"])
+    return claim

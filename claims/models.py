@@ -61,6 +61,8 @@ class Claim(models.Model):
     )
     decided_at = models.DateTimeField(null=True, blank=True)
     decision_note = models.CharField(max_length=200, blank=True)
+    paid_by = models.ForeignKey(Employee, null=True, blank=True, on_delete=models.PROTECT, related_name="paid_claims")
+    paid_at = models.DateTimeField(null=True, blank=True)
 
     class Meta:
         ordering = ["-created_at", "-id"]
