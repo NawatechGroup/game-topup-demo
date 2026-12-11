@@ -8,7 +8,8 @@ writes test cases, and runs them in CI.
 
 ## Branching (trunk-based)
 
-- `main` is the only long-lived branch. Nobody pushes to it directly.
+- `main` is the only long-lived branch. It is protected: changes go in only
+  through a pull request, and force pushes are blocked.
 - Every change goes through a short-lived branch and a pull request,
   merged with **squash merge**. The branch is deleted after merging.
 
@@ -16,8 +17,12 @@ writes test cases, and runs them in CI.
 |---|---|
 | `feat/<short-name>` | a new feature, e.g. `feat/claim-limits` |
 | `fix/<short-name>` | a bug fix |
-| `qa/<pr-number>` | test code written by the QA agent for that PR |
+| `qa/pr-<number>` | test code written by the QA agent for that PR (e.g. `qa/pr-12`) |
+| `release/<version>` | optional release branch; PRs to it also start the QA agent |
 | `chore/<short-name>` | tooling, CI, docs |
+
+Agent tests live in `tests/qa_agent/`. The QA agent's result is the `qa-gate`
+status check on each PR (see the integration contract NWT-GOO-QA-INT-001).
 
 ## Commit and PR titles
 
