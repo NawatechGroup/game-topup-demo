@@ -1,35 +1,48 @@
 <!doctype html>
-<html lang="en">
+<html lang="id">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{% block title %}HR Reimbursement{% endblock %} · Demo</title>
+<title>{% block title %}Toko Top-up{% endblock %} · Demo</title>
 <style>
- body{font:16px/1.5 system-ui,sans-serif;margin:0;color:#1d2433;background:#f6f7fb}
- header{background:#1f3a8a;color:#fff;padding:12px 24px;display:flex;gap:20px;align-items:center;flex-wrap:wrap}
- header a,header button{color:#fff;font:inherit;background:none;border:0;cursor:pointer;text-decoration:underline}
- main{max-width:960px;margin:24px auto;padding:0 16px}
- .banner{background:#fff3c4;padding:6px 24px;font-size:14px}
- table{width:100%;border-collapse:collapse;background:#fff}
- th,td{text-align:left;padding:8px;border-bottom:1px solid #e3e6ec}
+ :root{--navy:#14213d;--accent:#c2185b;--bg:#f5f6fa;--line:#e3e6ec;--muted:#4e5764}
+ body{font:15px/1.5 "Segoe UI",system-ui,sans-serif;margin:0;color:var(--navy);background:var(--bg)}
+ header{background:var(--navy);color:#fff;padding:12px 24px;display:flex;gap:20px;align-items:center;flex-wrap:wrap}
+ header a,header button{color:#fff;font:inherit;background:none;border:0;cursor:pointer;text-decoration:underline;padding:0}
+ header strong{margin-right:12px}
+ header .who{margin-left:auto;opacity:.85}
+ main{max-width:1040px;margin:24px auto;padding:0 16px}
+ .banner{background:#fff4ce;color:#6b4400;padding:6px 24px;font-size:13px}
+ h1{font-size:24px;margin:0 0 16px}
+ h2{font-size:18px;margin:28px 0 10px}
+ .card{background:#fff;border:1px solid var(--line);border-radius:8px;padding:16px}
+ table{width:100%;border-collapse:collapse;background:#fff;border:1px solid var(--line)}
+ th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+ th{font-size:12px;color:var(--muted);font-weight:600}
  td.num{text-align:right;white-space:nowrap}
- form.card{background:#fff;padding:16px;border:1px solid #e3e6ec;border-radius:8px;display:grid;gap:10px;max-width:420px}
- input,select,button{font:inherit;padding:8px}
- .msg-error{color:#b42318}.msg-success{color:#067647}
- .status{font-weight:600}
+ form.stack{display:grid;gap:10px;max-width:440px}
+ label{display:grid;gap:4px;font-size:14px}
+ input,select,button{font:inherit;padding:8px 10px;border:1px solid #c2cfd6;border-radius:6px}
+ button{background:var(--accent);color:#fff;border-color:var(--accent);cursor:pointer;border-radius:40px;padding:8px 18px}
+ button.secondary{background:#fff;color:var(--navy);border-color:var(--navy)}
+ .msg-error{color:#b42318;font-weight:600}.msg-success{color:#067647;font-weight:600}
+ .pill{display:inline-block;padding:1px 10px;border-radius:20px;font-size:12px;font-weight:600;background:#eef1f6}
+ .pill.delivered,.pill.ok{background:#e6f4ea;color:#0b5a1e}
+ .pill.failed{background:#fde7e9;color:#a4262c}
+ .pill.refunded{background:#e9f6ff;color:#0050ae}
+ .muted{color:var(--muted);font-size:13px}
+ .grid{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}
 </style>
 </head>
 <body>
-<div class="banner">Demo app with dummy data only.</div>
+<div class="banner">Aplikasi demo dengan data dummy. Nama game, mitra dan nomor HP fiktif.</div>
 <header>
- <strong>HR Reimbursement</strong>
+ <strong>Toko Top-up</strong>
  {% if user.is_authenticated %}
-  <a href="{% url 'claims:my_claims' %}">My claims</a>
-  {% if user.employee.role == "manager" %}<a href="{% url 'claims:team_claims' %}">Team approvals</a>{% endif %}
-  {% if user.employee.role == "finance" %}<a href="{% url 'claims:payments' %}">Payments</a>{% endif %}
+  <a href="{% url 'store:home' %}">Beranda</a>
   {% block nav %}{% endblock %}
-  <span>{{ user.first_name|default:user.username }}</span>
-  <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button>Log out</button></form>
+  <span class="who">{{ user.first_name|default:user.username }}{% if user.profile %} · {{ user.profile.get_role_display }}{% endif %}</span>
+  <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button>Keluar</button></form>
  {% endif %}
 </header>
 <main>

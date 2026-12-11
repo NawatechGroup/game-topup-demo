@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% load rupiah %}
+{% block title %}Beranda{% endblock %}
+{% block content %}
+<h1>Katalog top-up</h1>
+<div class="grid">
+{% for g in catalog.games %}
+ <section class="card">
+  <h2 style="margin-top:0">{{ g.name }}</h2>
+  <table>
+   <thead><tr><th>Paket</th><th>Harga</th></tr></thead>
+   <tbody>{% for p in g.products %}<tr><td>{{ p.name }}</td><td class="num">{{ p.price|rp }}</td></tr>{% endfor %}</tbody>
+  </table>
+ </section>
+{% endfor %}
+</div>
+<h2>Cara bayar per channel</h2>
+<table>
+ <thead><tr><th>Channel</th><th>Cara bayar</th></tr></thead>
+ <tbody>{% for c in catalog.channels %}<tr><td>{{ c.name }}</td><td>{{ c.payment_methods|join:", " }}</td></tr>{% endfor %}</tbody>
+</table>
+{% endblock %}

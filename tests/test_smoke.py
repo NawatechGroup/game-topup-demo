@@ -9,4 +9,4 @@ def test_login_page_renders(client):
     response = client.get("/accounts/login/")
 
     assert response.status_code == 200
-    assert b"Log in" in response.content
+    assert b"Login" in response.content

@@ -14,7 +14,7 @@ Rules:
 
 - Reuse the shared steps in `tests/bdd_steps.py` (list in `docs/test-conventions.md`).
   Add new steps in `test_pr_<n>.py`, not in the shared file.
-- Tag every scenario `@TC-xx @P1|@P2|@P3 @<feature>`, for example `@TC-03 @P1 @claim-limit`.
+- Tag every scenario `@TC-xx @P1|@P2|@P3 @<feature>`, for example `@TC-03 @P1 @promo-limit`.
 - Use the dummy users and fixtures from `tests/conftest.py`. Don't change application code.
 
 Run locally:
