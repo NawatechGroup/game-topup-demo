@@ -12,7 +12,7 @@ from django.test import Client
 from pytest_bdd import given, parsers, then, when
 
 from store import demo_data, orders
-from store.models import Order, PaymentMethod, Partner, Profile
+from store.models import Order, PaymentMethod, Partner, Profile, Promo, PromoClaim
 
 ROLES = ("player", "other player", "ops agent", "finance officer")
 
@@ -60,20 +60,52 @@ def set_balance(seed, username, amount):
     Profile.objects.filter(user__username=username).update(balance=amount)
 
 
-@given(parsers.parse('{username} has bought "{product}" via "{channel}" with "{method}"'), target_fixture="order")
-def existing_order(seed, username, product, channel, method):
+def _user(username):
     from django.contrib.auth import get_user_model
 
-    user = get_user_model().objects.get(username=username)
-    return orders.place_order(user, product, channel, method)
+    return get_user_model().objects.get(username=username)
+
+
+@given(parsers.parse('{username} has bought "{product}" via "{channel}" with "{method:w}"'), target_fixture="order")
+def existing_order(seed, username, product, channel, method):
+    return orders.place_order(_user(username), product, channel, method)
+
+
+@given(
+    parsers.parse('{username} has bought "{product}" via "{channel}" with "{method:w}" using promo "{code}"'),
+    target_fixture="order",
+)
+def existing_order_with_promo(seed, username, product, channel, method, code):
+    return orders.place_order(_user(username), product, channel, method, code)
+
+
+@given(parsers.parse('promo "{code}" allows {count:d} claims per player'))
+def promo_per_player(seed, code, count):
+    Promo.objects.filter(code=code).update(max_claims_per_player=count)
+
+
+@given(parsers.parse('promo "{code}" has a quota of {count:d}'))
+def promo_quota(seed, code, count):
+    Promo.objects.filter(code=code).update(quota=count)
 
 
 # ---------- When ----------
 
 
-@when(parsers.parse('I buy "{product}" via "{channel}" with "{method}"'), target_fixture="response")
+@when(parsers.parse('I buy "{product}" via "{channel}" with "{method:w}"'), target_fixture="response")
 def buy(actor, post_json, product, channel, method):
     return post_json(actor, "/api/orders", {"product": product, "channel": channel, "payment_method": method})
+
+
+@when(parsers.parse('I buy "{product}" via "{channel}" with "{method:w}" using promo "{code}"'), target_fixture="response")
+def buy_with_promo(actor, post_json, product, channel, method, code):
+    body = {"product": product, "channel": channel, "payment_method": method, "promo_code": code}
+    return post_json(actor, "/api/orders", body)
+
+
+@when("I list the active promos", target_fixture="response")
+def list_promos(actor):
+    return actor.get("/api/promos")
 
 
 @when("I open the order", target_fixture="response")
@@ -154,3 +186,13 @@ def list_count(response, count):
 @then(parsers.parse("{count:d} orders are saved"))
 def saved_count(count):
     assert Order.objects.count() == count
+
+
+@then(parsers.parse("the cashback is {amount:d}"))
+def cashback_is(response, amount):
+    assert _order_from(response)["cashback"] == amount
+
+
+@then(parsers.parse('promo "{code}" has {count:d} claims'))
+def promo_claims(code, count):
+    assert PromoClaim.objects.filter(promo__code=code).count() == count

@@ -9,6 +9,7 @@ api_urlpatterns = [
     path("auth/logout", api.logout_view, name="logout"),
     path("me", api.me, name="me"),
     path("catalog", api.catalog, name="catalog"),
+    path("promos", api.promos, name="promos"),
     path("orders", api.orders, name="orders"),
     path("orders/<int:order_id>", api.order_detail, name="order_detail"),
 ]
