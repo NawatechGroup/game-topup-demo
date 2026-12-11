@@ -48,6 +48,21 @@ python manage.py migrate
 python manage.py runserver
 ```
 
+Load the dummy data (safe to run again):
+
+```bash
+python manage.py seed_demo
+```
+
+| User | Role | Notes |
+|---|---|---|
+| `budi` | manager | manages andi, eka and dewi |
+| `citra` | finance | pays approved claims |
+| `andi`, `eka` | employee | |
+| `dewi` | employee | **locked account** (inactive), used to show an environment issue |
+
+All demo users share the password in `claims/demo_data.py`.
+
 Health check: <http://127.0.0.1:8000/healthz>
 
 ## Tests
