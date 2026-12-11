@@ -82,8 +82,8 @@ Business rules and error codes: [test-conventions.md](test-conventions.md).
 
 | Promo | Rule |
 |---|---|
-| `HEMAT10` | 10% cashback, max Rp 10.000, order of at least Rp 50.000 |
-| `KILAT20` | 20% cashback, max Rp 5.000, at least Rp 10.000; **total quota 3 for everyone**: don't use it in tests that run on several browsers |
+| `HEMAT10` | 10% cashback, max Rp 10.000, order of at least Rp 50.000; once per player |
+| `KILAT20` | 20% cashback, max Rp 5.000, at least Rp 10.000; once per player; **total quota 3 for everyone**: don't use it in tests that run on several browsers |
 | `LAMA50` | ended yesterday |
 
 Worked example: 300 Permata + 550 Koin with `HEMAT10` = Rp 120.000, cashback Rp 10.000 (capped).

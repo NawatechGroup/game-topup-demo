@@ -95,6 +95,7 @@ Write amounts as plain integers (`70000`, not `70.000`).
 | Today must be between the promo's start and end dates (both included) | `promo_not_started`, `promo_expired` |
 | The order total must be at least the promo's minimum purchase (exact minimum is enough) | `promo_min_purchase` |
 | Total claims must stay within the promo quota | `promo_quota_exhausted` |
+| A player can claim a promo at most `max_claims_per_player` times | `promo_limit_reached` |
 | Cashback = order total × percent, capped at the promo's maximum; credited to the store balance | |
 | Each item's share of the cashback = cashback × item price / order total, rounded half up to whole rupiah | |
 | A failed top-up uses no promo and gives no cashback | |
@@ -122,8 +123,6 @@ Write amounts as plain integers (`70000`, not `70.000`).
 | `HEMAT10` | 10%, max Rp 10.000 | Rp 50.000 | 1.000 | 1 | now |
 | `KILAT20` | 20%, max Rp 5.000 | Rp 10.000 | 3 | 1 | now |
 | `LAMA50` | 50%, max Rp 20.000 | – | 100 | 1 | ended yesterday |
-
-The per-player limit is stored but not enforced yet.
 
 Other codes: `not_authenticated` (401), `invalid_credentials` (401), `invalid_json`, `invalid_scope`, `invalid_status_filter`.
 
