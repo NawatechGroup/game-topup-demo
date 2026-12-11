@@ -86,6 +86,9 @@ def claim_json(claim):
         "description": claim.description,
         "status": claim.status,
         "created_at": claim.created_at.isoformat(),
+        "decided_by": claim.decided_by.user.username if claim.decided_by else None,
+        "decided_at": claim.decided_at.isoformat() if claim.decided_at else None,
+        "decision_note": claim.decision_note,
     }
 
 
@@ -96,10 +99,10 @@ def claim_error(exc):
 @csrf_exempt
 @api_login_required
 def claims(request):
-    """GET: list claims (?scope=mine). POST: submit a claim."""
+    """GET: list claims (?scope=mine|team, ?status=...). POST: submit a claim."""
     if request.method == "GET":
         try:
-            items = services.claims_for(request.user, request.GET.get("scope", "mine"))
+            items = services.claims_for(request.user, request.GET.get("scope", "mine"), request.GET.get("status"))
         except services.ClaimError as exc:
             return claim_error(exc)
         return JsonResponse({"claims": [claim_json(c) for c in items]})
@@ -129,3 +132,28 @@ def claim_detail(request, claim_id):
     except services.ClaimError as exc:
         return claim_error(exc)
     return JsonResponse({"claim": claim_json(claim)})
+
+
+def _decision(request, claim_id, action):
+    data = read_json(request)
+    if data is None:
+        return error(400, "invalid_json", "Send a JSON body.")
+    try:
+        claim = action(request.user, claim_id, data.get("note", ""))
+    except services.ClaimError as exc:
+        return claim_error(exc)
+    return JsonResponse({"claim": claim_json(claim)})
+
+
+@csrf_exempt
+@require_POST
+@api_login_required
+def approve(request, claim_id):
+    return _decision(request, claim_id, services.approve_claim)
+
+
+@csrf_exempt
+@require_POST
+@api_login_required
+def reject(request, claim_id):
+    return _decision(request, claim_id, services.reject_claim)

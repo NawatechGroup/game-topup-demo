@@ -11,8 +11,11 @@ api_urlpatterns = [
     path("categories", api.categories, name="api_categories"),
     path("claims", api.claims, name="api_claims"),
     path("claims/<int:claim_id>", api.claim_detail, name="api_claim_detail"),
+    path("claims/<int:claim_id>/approve", api.approve, name="api_claim_approve"),
+    path("claims/<int:claim_id>/reject", api.reject, name="api_claim_reject"),
 ]
 
 urlpatterns = [
     path("", views.my_claims, name="my_claims"),
+    path("team", views.team_claims, name="team_claims"),
 ]

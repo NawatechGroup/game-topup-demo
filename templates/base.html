@@ -25,6 +25,7 @@
  <strong>HR Reimbursement</strong>
  {% if user.is_authenticated %}
   <a href="{% url 'claims:my_claims' %}">My claims</a>
+  {% if user.employee.role == "manager" %}<a href="{% url 'claims:team_claims' %}">Team approvals</a>{% endif %}
   {% block nav %}{% endblock %}
   <span>{{ user.first_name|default:user.username }}</span>
   <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button>Log out</button></form>

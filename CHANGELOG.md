@@ -4,6 +4,7 @@ All notable changes are listed here, newest first.
 
 ## Unreleased
 
+- feat: managers approve or reject their team's submitted claims (API and Team approvals page)
 ## v0.1.0 - 2026-12-11
 
 First release: employees can submit reimbursement claims and follow them.
