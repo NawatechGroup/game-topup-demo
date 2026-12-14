@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% load rupiah %}
+{% block title %}Pesanan #{{ order.pk }}{% endblock %}
+{% block content %}
+<h1>Pesanan #{{ order.pk }}</h1>
+<p><span class="pill {{ order.status }}">{{ order.get_status_display }}</span> <span class="muted">{{ order.created_at|date:"d M Y H:i" }} · {{ order.get_channel_display }} · {{ order.payment_method.name }}</span></p>
+{% if order.failure_reason %}<p class="alert">Top-up gagal: {{ order.failure_reason }}. Saldo tidak terpotong.</p>{% endif %}
+<table id="items">
+ <thead><tr><th>Game</th><th>Paket</th><th>Harga</th><th>Kode voucher</th><th></th></tr></thead>
+ <tbody>
+ {% for item in order.items.all %}
+  <tr>
+   <td>{{ item.product.game.name }}</td>
+   <td>{{ item.name }}</td>
+   <td class="num">{{ item.price|rp }}</td>
+   <td>{{ item.voucher_code|default:"–" }}</td>
+   <td>
+    {% if item.is_refunded %}<span class="muted">Sudah direfund</span>
+    {% elif can_refund %}<form method="post" action="{% url 'store:refund_item' order.pk item.pk %}">{% csrf_token %}<button class="secondary" type="submit">Refund</button></form>
+    {% endif %}
+   </td>
+  </tr>
+ {% endfor %}
+ </tbody>
+</table>
+<p>Total: <strong>{{ order.price|rp }}</strong></p>
+{% if order.promo %}<p>Promo {{ order.promo.code }}: cashback {{ order.cashback|rp }} ke saldo toko</p>{% endif %}
+{% if order.refund_amount %}
+<h2>Refund</h2>
+<ul id="refunds">
+ {% for item in order.items.all %}{% if item.is_refunded %}<li>{{ item.name }}: {{ item.refund_amount|rp }}</li>{% endif %}{% endfor %}
+</ul>
+{% endif %}
+<p><a href="{% url 'store:home' %}">Kembali ke beranda</a></p>
+{% endblock %}

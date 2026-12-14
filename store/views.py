@@ -6,7 +6,7 @@ from django.contrib.auth import login
 from django.contrib.auth.decorators import login_required
 from django.http import Http404
 from django.shortcuts import redirect, render
-from django.views.decorators.http import require_GET, require_http_methods
+from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
 from . import backoffice, phone_login
 from . import orders as order_rules
@@ -64,31 +64,67 @@ def home(request):
     profile = getattr(request.user, "profile", None)
     if profile is None:
         return no_access(request)
+    status = 200
     if profile.role == Role.PLAYER and request.method == "POST":
         try:
             order = order_rules.place_order(
                 request.user,
-                request.POST.get("product"),
+                request.POST.getlist("product"),
                 request.POST.get("channel"),
                 request.POST.get("payment_method"),
                 request.POST.get("promo_code", "").strip() or None,
             )
         except StoreError as exc:
             messages.error(request, exc.message)
+            status = 400
         else:
             if order.status == OrderStatus.DELIVERED:
-                text = f"Top-up berhasil. Kode voucher: {order.voucher_code}"
+                codes = ", ".join(item.voucher_code for item in order.items.all())
+                text = f"Top-up berhasil. Kode voucher: {codes}"
                 if order.cashback:
                     text += f". Cashback {promo_rules.rupiah(order.cashback)} masuk ke saldo toko"
                 messages.success(request, text + ".")
             else:
                 messages.error(request, f"Top-up gagal. {order_rules.FAILURE_MESSAGES[order.failure_reason]}")
-            return redirect("store:home")
+            return redirect("store:order_detail", order_id=order.pk)
     context = {"catalog": catalog()}
     if profile.role == Role.PLAYER:
         context["orders"] = order_rules.orders_for(request.user, "mine")[:20]
         context["promos"] = promo_rules.active_promos()
-    return render(request, "store/home.html", context)
+        context["chosen"] = request.POST.getlist("product")
+    return render(request, "store/home.html", context, status=status)
+
+
+@login_required
+def my_orders(request):
+    if _role(request) != Role.PLAYER:
+        return redirect("store:ops_orders" if _role(request) == Role.OPS else "store:home")
+    return render(request, "store/orders.html", {"orders": order_rules.orders_for(request.user, "mine")[:50]})
+
+
+@login_required
+def order_detail(request, order_id):
+    try:
+        order = order_rules.get_order_for(request.user, order_id)
+    except StoreError:
+        raise Http404 from None
+    can_refund = order.player_id == request.user.profile.pk and order.status == OrderStatus.DELIVERED
+    return render(request, "store/order_detail.html", {"order": order, "can_refund": can_refund})
+
+
+@login_required
+@require_POST
+def refund_item(request, order_id, item_id):
+    """A player refunds one item of their own order."""
+    try:
+        item = backoffice.refund_item(request.user, order_id, item_id)
+    except StoreError as exc:
+        if exc.status == 404:
+            raise Http404 from None
+        order = order_rules.get_order_for(request.user, order_id)
+        return render(request, "store/refund_error.html", {"order": order, "message": exc.message}, status=exc.status)
+    messages.success(request, f"Refund {promo_rules.rupiah(item.refund_amount)} untuk {item.name} masuk ke saldo toko.")
+    return redirect("store:order_detail", order_id=order_id)
 
 
 def _role(request):

@@ -39,6 +39,11 @@
  .muted{color:var(--muted);font-size:13px}
  .grid{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}
  .card.sms{margin:8px 0;padding:10px 14px}
+ fieldset.items{border:1px solid var(--line);border-radius:8px;padding:8px 12px;margin:0}
+ fieldset.items .game{margin:6px 0}
+ fieldset.items .item{display:flex;gap:8px;align-items:center;justify-content:space-between;padding:2px 0 2px 12px}
+ label.check{display:flex;gap:8px;align-items:center}
+ label.check input{width:auto}
 </style>
 </head>
 <body>
@@ -50,6 +55,7 @@
   {% if DEMO_MODE %}<a href="{% url 'store:sms' %}">Kotak SMS</a>{% endif %}
  {% else %}
   <a href="{% url 'store:home' %}">Beranda</a>
+  {% if user.profile.role == "player" %}<a href="{% url 'store:orders' %}">Pesanan</a>{% endif %}
   {% if user.profile.role == "ops" %}<a href="{% url 'store:ops_orders' %}">Transaksi</a> <a href="{% url 'store:ops_synthetic' %}">Synthetic check</a>{% endif %}
   {% if user.profile.role == "finance" %}<a href="{% url 'store:finance_settlement' %}">Settlement</a>{% endif %}
   {% if DEMO_MODE %}<a href="{% url 'store:sms' %}">Kotak SMS</a>{% endif %}
@@ -59,7 +65,7 @@
  {% endif %}
 </header>
 <main>
- {% for m in messages %}<p class="msg-{{ m.tags }}" role="status">{{ m }}</p>{% endfor %}
+ {% for m in messages %}<p class="msg-{{ m.tags }}" role="{% if m.level_tag == 'error' %}alert{% else %}status{% endif %}">{{ m }}</p>{% endfor %}
  {% block content %}{% endblock %}
 </main>
 </body>

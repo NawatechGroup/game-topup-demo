@@ -135,21 +135,24 @@ class OrderStatus(models.TextChoices):
 
 
 class Order(models.Model):
-    """One top-up. Payment and delivery happen at once: the order is delivered or failed."""
+    """One purchase of one or more top-up items. Payment and delivery happen at once: delivered or failed.
+
+    price is the total of the items. cashback is the promo cashback for the whole order; each item's share of it
+    is in proportion to its price (see OrderItem.cashback_share). Items can be refunded one by one; the order is
+    "refunded" once every item is.
+    """
 
     player = models.ForeignKey(Profile, on_delete=models.PROTECT, related_name="orders")
-    product = models.ForeignKey(Product, on_delete=models.PROTECT, related_name="orders")
     channel = models.CharField(max_length=20, choices=Channel.choices)
     payment_method = models.ForeignKey(PaymentMethod, on_delete=models.PROTECT, related_name="orders")
-    price = models.PositiveIntegerField(help_text="IDR, copied from the product at purchase")
+    price = models.PositiveIntegerField(help_text="IDR, total of the items at purchase")
     status = models.CharField(max_length=20, choices=OrderStatus.choices)
     failure_reason = models.CharField(max_length=40, blank=True)
-    voucher_code = models.CharField(max_length=40, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     delivered_at = models.DateTimeField(null=True, blank=True)
     promo = models.ForeignKey(Promo, null=True, blank=True, on_delete=models.PROTECT, related_name="orders")
     cashback = models.PositiveIntegerField(default=0, help_text="IDR credited to the store balance")
-    refund_amount = models.PositiveIntegerField(default=0, help_text="IDR returned to the store balance")
+    refund_amount = models.PositiveIntegerField(default=0, help_text="IDR returned to the store balance, all items")
     refund_reason = models.CharField(max_length=200, blank=True)
     refunded_by = models.ForeignKey(
         Profile, null=True, blank=True, on_delete=models.PROTECT, related_name="refunded_orders"
@@ -160,7 +163,48 @@ class Order(models.Model):
         ordering = ["-created_at", "-id"]
 
     def __str__(self):
-        return f"Order #{self.pk} {self.product.code} {self.status}"
+        return f"Order #{self.pk} {self.status}"
+
+    @property
+    def items_summary(self):
+        return ", ".join(f"{item.product.game.name} {item.name}" for item in self.items.all())
+
+    @property
+    def partners_summary(self):
+        return ", ".join(dict.fromkeys(item.product.partner.name for item in self.items.all()))
+
+
+class OrderItem(models.Model):
+    """One top-up package in an order, with its own voucher code and refund."""
+
+    order = models.ForeignKey(Order, on_delete=models.CASCADE, related_name="items")
+    product = models.ForeignKey(Product, on_delete=models.PROTECT, related_name="order_items")
+    name = models.CharField(max_length=60, help_text="Product name at purchase, e.g. 300 Permata")
+    price = models.PositiveIntegerField(help_text="IDR at purchase")
+    voucher_code = models.CharField(max_length=40, blank=True)
+    refund_amount = models.PositiveIntegerField(default=0, help_text="IDR returned for this item")
+    refunded_at = models.DateTimeField(null=True, blank=True)
+    refunded_by = models.ForeignKey(
+        Profile, null=True, blank=True, on_delete=models.PROTECT, related_name="refunded_items"
+    )
+
+    class Meta:
+        ordering = ["id"]
+
+    def __str__(self):
+        return f"{self.name} (order #{self.order_id})"
+
+    @property
+    def is_refunded(self):
+        return self.refunded_at is not None
+
+    @property
+    def cashback_share(self):
+        """This item's part of the order cashback, in proportion to its price, rounded half up to whole rupiah."""
+        total = self.order.price
+        if not total or not self.order.cashback:
+            return 0
+        return (2 * self.order.cashback * self.price + total) // (2 * total)
 
 
 class PromoClaim(models.Model):

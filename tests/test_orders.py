@@ -161,7 +161,8 @@ def test_web_form_buys_and_shows_the_voucher(player_client, seed):
     )
 
     assert b"Top-up berhasil. Kode voucher: KK-" in response.content
-    assert b"Riwayat transaksi" in response.content
+    assert response.redirect_chain[-1][0].startswith("/orders/")
+    assert b"<td>100 Koin</td>" in response.content
     assert b"Berhasil" in response.content
 
 

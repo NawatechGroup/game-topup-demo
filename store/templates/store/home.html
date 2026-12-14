@@ -7,19 +7,24 @@
 <p class="muted">Masuk sebagai {{ user.profile.phone|default:user.username }}</p>
 <p>Saldo toko: <strong>{{ user.profile.balance|rp }}</strong></p>
 <form method="post" class="stack card" aria-label="Beli paket top-up">{% csrf_token %}
- <label>Paket
-  <select name="product" required>
-   {% for g in catalog.games %}<optgroup label="{{ g.name }}">{% for p in g.products %}<option value="{{ p.code }}">{{ p.name }} · {{ p.price|rp }}</option>{% endfor %}</optgroup>{% endfor %}
-  </select>
- </label>
- <label>Channel
-  <select name="channel" required>{% for c in catalog.channels %}<option value="{{ c.code }}">{{ c.name }}</option>{% endfor %}</select>
- </label>
- <label>Cara bayar
-  <select name="payment_method" required>{% for m in catalog.payment_methods %}<option value="{{ m.code }}">{{ m.name }}{% if m.max_amount %} (maks {{ m.max_amount|rp }}){% endif %}</option>{% endfor %}</select>
- </label>
- <label>Kode promo (opsional) <input name="promo_code" autocomplete="off"></label>
- <button type="submit">Beli</button>
+ <fieldset class="items">
+  <legend>Paket</legend>
+  {% for g in catalog.games %}
+  <div class="game"><strong>{{ g.name }}</strong>
+   {% for p in g.products %}
+   <div class="item"><label class="check"><input type="checkbox" name="product" value="{{ p.code }}"{% if p.code in chosen %} checked{% endif %}>{{ p.name }}</label> <span class="price">{{ p.price|rp }}</span></div>
+   {% endfor %}
+  </div>
+  {% endfor %}
+ </fieldset>
+ <label for="channel">Channel</label>
+ <select id="channel" name="channel" required>{% for c in catalog.channels %}<option value="{{ c.code }}">{{ c.name }}</option>{% endfor %}</select>
+ <label for="payment_method">Cara bayar</label>
+ <select id="payment_method" name="payment_method" required>{% for m in catalog.payment_methods %}<option value="{{ m.code }}">{{ m.name }}</option>{% endfor %}</select>
+ <p class="muted">Pulsa maksimal Rp 250.000 per transaksi. USSD hanya pulsa; outlet pulsa atau e-wallet.</p>
+ <label for="promo_code">Kode promo</label>
+ <input id="promo_code" name="promo_code" autocomplete="off" placeholder="opsional, contoh HEMAT10">
+ <button type="submit" id="buy">Beli</button>
 </form>
 {% if promos %}
 <h2>Promo aktif</h2>
@@ -30,12 +35,12 @@
 {% endif %}
 <h2>Riwayat transaksi</h2>
 <table>
- <thead><tr><th>#</th><th>Waktu</th><th>Paket</th><th>Channel</th><th>Cara bayar</th><th>Harga</th><th>Cashback</th><th>Status</th><th>Kode voucher</th></tr></thead>
+ <thead><tr><th>#</th><th>Waktu</th><th>Paket</th><th>Channel</th><th>Cara bayar</th><th>Total</th><th>Cashback</th><th>Status</th></tr></thead>
  <tbody>
  {% for o in orders %}
-  <tr><td>{{ o.pk }}</td><td>{{ o.created_at|date:"d M H:i" }}</td><td>{{ o.product }}</td><td>{{ o.get_channel_display }}</td><td>{{ o.payment_method.name }}</td><td class="num">{{ o.price|rp }}</td><td class="num">{% if o.cashback %}{{ o.cashback|rp }}{% else %}–{% endif %}</td><td><span class="pill {{ o.status }}">{{ o.get_status_display }}</span></td><td>{{ o.voucher_code|default:"–" }}</td></tr>
+  <tr><td><a href="{% url 'store:order_detail' o.pk %}">Pesanan #{{ o.pk }}</a></td><td>{{ o.created_at|date:"d M H:i" }}</td><td>{{ o.items_summary }}</td><td>{{ o.get_channel_display }}</td><td>{{ o.payment_method.name }}</td><td class="num">{{ o.price|rp }}</td><td class="num">{% if o.cashback %}{{ o.cashback|rp }}{% else %}–{% endif %}</td><td><span class="pill {{ o.status }}">{{ o.get_status_display }}</span></td></tr>
  {% empty %}
-  <tr><td colspan="9">Belum ada transaksi.</td></tr>
+  <tr><td colspan="8">Belum ada transaksi.</td></tr>
  {% endfor %}
  </tbody>
 </table>
