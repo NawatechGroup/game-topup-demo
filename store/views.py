@@ -20,7 +20,7 @@ SMS_INBOX_LIMIT = 200
 ONBOARDING_STEPS = [
     ("Selamat datang di Toko Top-up", "Isi ulang Permata, Koin dan Kristal untuk game favorit Anda dalam satu tempat."),
     ("Masuk dengan nomor HP", "Tidak perlu password: kami kirim kode OTP lewat SMS ke nomor Anda."),
-    ("Pilih cara bayar", "Bayar dengan pulsa, e-wallet, virtual account atau saldo toko. Cashback promo masuk ke saldo toko."),
+    ("Pilih cara bayar", "Bayar dengan pulsa, e-wallet, virtual account atau saldo toko. Cashback promo langsung masuk ke saldo toko."),
     ("Semua siap", "Pilih paket, masukkan kode promo bila ada, lalu tekan Beli. Kode voucher langsung muncul."),
 ]
 

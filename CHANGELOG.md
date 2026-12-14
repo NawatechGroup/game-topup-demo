@@ -4,6 +4,8 @@ All notable changes are listed here, newest first.
 
 ## Unreleased
 
+- Onboarding says the cashback goes to the store balance right away.
+
 ## v2.0.0 - 2026-12-14
 
 Phone sign-in, multi-item orders with per-item refunds, and a container image that QA tools can build and test
