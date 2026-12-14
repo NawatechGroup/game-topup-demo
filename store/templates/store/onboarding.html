@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}Mulai{% endblock %}
+{% block content %}
+<div class="card onboarding">
+ <p class="progress muted">Langkah {{ step }} dari {{ total }}</p>
+ <h1>{{ title }}</h1>
+ <p>{{ text }}</p>
+ <div class="step-actions">
+ {% if is_last %}
+  <a class="button" href="{% url 'store:login' %}">Mulai top-up</a>
+ {% else %}
+  <form method="get" action="{% url 'store:onboarding' next %}"><button class="next" id="next-step" type="submit">Lanjut</button></form>
+ {% endif %}
+ </div>
+</div>
+{% endblock %}

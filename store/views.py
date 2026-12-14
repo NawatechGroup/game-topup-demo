@@ -17,6 +17,12 @@ from .errors import StoreError
 from .models import Channel, OrderStatus, PaymentMethod, Partner, Role, SmsMessage
 
 SMS_INBOX_LIMIT = 200
+ONBOARDING_STEPS = [
+    ("Selamat datang di Toko Top-up", "Isi ulang Permata, Koin dan Kristal untuk game favorit Anda dalam satu tempat."),
+    ("Masuk dengan nomor HP", "Tidak perlu password: kami kirim kode OTP lewat SMS ke nomor Anda."),
+    ("Pilih cara bayar", "Bayar dengan pulsa, e-wallet, virtual account atau saldo toko. Cashback promo masuk ke saldo toko."),
+    ("Semua siap", "Pilih paket, masukkan kode promo bila ada, lalu tekan Beli. Kode voucher langsung muncul."),
+]
 
 
 def no_access(request):
@@ -44,6 +50,20 @@ def player_login(request):
             ctx["error"], status = exc.message, exc.status
             ctx["otp_sent"] = exc.code == "wrong_otp"
     return render(request, "store/login.html", ctx, status=status)
+
+
+@require_GET
+def onboarding(request, step):
+    """Four short intro steps for new players: "Langkah N dari 4" and a "Lanjut" button."""
+    total = len(ONBOARDING_STEPS)
+    if not 1 <= step <= total:
+        raise Http404
+    title, text = ONBOARDING_STEPS[step - 1]
+    return render(
+        request,
+        "store/onboarding.html",
+        {"step": step, "total": total, "title": title, "text": text, "next": step + 1, "is_last": step == total},
+    )
 
 
 @require_GET
