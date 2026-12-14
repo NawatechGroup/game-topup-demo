@@ -81,19 +81,38 @@ def catalog(request):
     return JsonResponse(build_catalog())
 
 
+def item_json(item):
+    return {
+        "id": item.pk,
+        "product": item.product.code,
+        "name": item.name,
+        "game": item.product.game.code,
+        "partner": item.product.partner.code,
+        "price": item.price,
+        "cashback_share": item.cashback_share,
+        "voucher_code": item.voucher_code,
+        "refunded": item.is_refunded,
+        "refund_amount": item.refund_amount,
+    }
+
+
 def order_json(order):
+    """An order. product, game, partner and voucher_code describe the first item (all of it for one-item
+    orders); items lists every item and refunds the refunded ones."""
+    items = list(order.items.all())
+    first = items[0] if items else None
     return {
         "id": order.pk,
         "player": order.player.user.username,
-        "game": order.product.game.code,
-        "product": order.product.code,
-        "partner": order.product.partner.code,
+        "game": first.product.game.code if first else None,
+        "product": first.product.code if first else None,
+        "partner": first.product.partner.code if first else None,
         "channel": order.channel,
         "payment_method": order.payment_method.code,
         "price": order.price,
         "status": order.status,
         "failure_reason": order.failure_reason,
-        "voucher_code": order.voucher_code,
+        "voucher_code": first.voucher_code if first else "",
         "created_at": order.created_at.isoformat(),
         "delivered_at": order.delivered_at.isoformat() if order.delivered_at else None,
         "promo_code": order.promo.code if order.promo else None,
@@ -102,7 +121,13 @@ def order_json(order):
         "refund_reason": order.refund_reason,
         "refunded_by": order.refunded_by.user.username if order.refunded_by else None,
         "refunded_at": order.refunded_at.isoformat() if order.refunded_at else None,
+        "items": [item_json(i) for i in items],
+        "refunds": [{"item_id": i.pk, "name": i.name, "amount": i.refund_amount} for i in items if i.is_refunded],
     }
+
+
+def _fresh(order):
+    return order_rules.get_order_for(order.player.user, order.pk)
 
 
 @csrf_exempt
@@ -122,25 +147,27 @@ def orders(request):
         try:
             order = order_rules.place_order(
                 request.user,
-                data.get("product"),
+                data.get("products") or data.get("items") or data.get("product") or [],
                 data.get("channel"),
                 data.get("payment_method"),
-                data.get("promo_code"),
+                data.get("promo_code") or data.get("promo"),
             )
         except StoreError as exc:
             return store_error(exc)
-        return JsonResponse({"order": order_json(order)}, status=201)
+        return JsonResponse({"order": order_json(_fresh(order))}, status=201)
     return error(405, "method_not_allowed", "Pakai GET atau POST.")
 
 
 @require_GET
 @api_login_required
 def order_detail(request, order_id):
+    """The order's fields at the top level (with items and refunds); "order" repeats them for older clients."""
     try:
         order = order_rules.get_order_for(request.user, order_id)
     except StoreError as exc:
         return store_error(exc)
-    return JsonResponse({"order": order_json(order)})
+    data = order_json(order)
+    return JsonResponse({**data, "order": data})
 
 
 def promo_json(promo):
@@ -172,7 +199,20 @@ def refund(request, order_id):
         order = backoffice.refund_order(request.user, order_id, data.get("reason", ""))
     except StoreError as exc:
         return store_error(exc)
-    return JsonResponse({"order": order_json(order)})
+    return JsonResponse({"order": order_json(_fresh(order))})
+
+
+@csrf_exempt
+@require_POST
+@api_login_required
+def refund_item(request, order_id, item_id):
+    """A player refunds one item of their own order. 200 {"refund": amount, "order": {...}}; 409 already_refunded."""
+    try:
+        item = backoffice.refund_item(request.user, order_id, item_id)
+    except StoreError as exc:
+        return store_error(exc)
+    order = order_rules.get_order_for(request.user, order_id)
+    return JsonResponse({"refund": item.refund_amount, "order": order_json(order)})
 
 
 @require_GET

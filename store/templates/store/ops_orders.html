@@ -16,9 +16,10 @@
  {% for o in orders %}
   <tr>
    <td>{{ o.pk }}</td><td>{{ o.created_at|date:"d M H:i" }}</td><td>{{ o.player.user.first_name }}{% if o.player.is_synthetic %} <span class="pill">synthetic</span>{% endif %}</td>
-   <td>{{ o.product }}</td><td>{{ o.product.partner.name }}</td><td>{{ o.get_channel_display }}</td><td>{{ o.payment_method.name }}</td><td class="num">{{ o.price|rp }}</td>
+   <td><a href="{% url 'store:order_detail' o.pk %}">{{ o.items_summary }}</a></td><td>{{ o.partners_summary }}</td><td>{{ o.get_channel_display }}</td><td>{{ o.payment_method.name }}</td><td class="num">{{ o.price|rp }}</td>
    <td><span class="pill {{ o.status }}">{{ o.get_status_display }}</span>{% if o.failure_reason %}<div class="muted">{{ o.failure_reason }}</div>{% endif %}</td>
    <td>
+    {% if o.refund_amount and o.status == "delivered" %}<div class="muted">Sebagian di-refund: {{ o.refund_amount|rp }}</div>{% endif %}
     {% if o.status == "delivered" %}
      <form method="post" style="display:flex;gap:6px">{% csrf_token %}
       <input type="hidden" name="order_id" value="{{ o.pk }}">

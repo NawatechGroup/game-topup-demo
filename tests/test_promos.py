@@ -117,4 +117,4 @@ def test_web_form_applies_the_promo(player_client, seed):
     )
 
     assert "Cashback Rp 7.000 masuk ke saldo toko.".encode() in response.content
-    assert b"Promo aktif" in response.content
+    assert "Promo HEMAT10: cashback Rp 7.000 ke saldo toko".encode() in response.content

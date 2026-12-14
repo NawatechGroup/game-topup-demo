@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% load rupiah %}
+{% block title %}Pesanan{% endblock %}
+{% block content %}
+<h1>Pesanan</h1>
+{% for o in orders %}
+<div class="card" style="margin:8px 0"><a href="{% url 'store:order_detail' o.pk %}">Pesanan #{{ o.pk }}</a> <span class="pill {{ o.status }}">{{ o.get_status_display }}</span> <span class="muted">{{ o.items.all|length }} paket, total {{ o.price|rp }} · {{ o.created_at|date:"d M H:i" }}</span></div>
+{% empty %}
+<p class="muted">Belum ada pesanan.</p>
+{% endfor %}
+{% endblock %}

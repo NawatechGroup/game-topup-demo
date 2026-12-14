@@ -1,6 +1,6 @@
 from django.contrib import admin
 
-from .models import Game, Order, PaymentMethod, Partner, Product, Profile, Promo, PromoClaim
+from .models import Game, Order, OrderItem, PaymentMethod, Partner, Product, Profile, Promo, PromoClaim
 
 
 @admin.register(Profile)
@@ -40,7 +40,13 @@ class PromoClaimAdmin(admin.ModelAdmin):
     list_display = ("promo", "player", "order", "cashback", "created_at")
 
 
+class OrderItemInline(admin.TabularInline):
+    model = OrderItem
+    extra = 0
+
+
 @admin.register(Order)
 class OrderAdmin(admin.ModelAdmin):
-    list_display = ("pk", "player", "product", "channel", "payment_method", "price", "cashback", "status", "created_at")
+    inlines = [OrderItemInline]
+    list_display = ("pk", "player", "items_summary", "channel", "payment_method", "price", "cashback", "status", "created_at")
     list_filter = ("status", "channel", "payment_method")

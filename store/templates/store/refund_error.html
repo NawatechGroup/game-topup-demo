@@ -1,0 +1,7 @@
+{% extends "base.html" %}
+{% block title %}Refund gagal{% endblock %}
+{% block content %}
+<h1>Refund gagal</h1>
+<p class="alert" role="alert">{{ message }}</p>
+<p><a href="{% url 'store:order_detail' order.pk %}">Kembali ke pesanan</a></p>
+{% endblock %}

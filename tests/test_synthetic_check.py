@@ -30,7 +30,7 @@ def test_all_combinations_pass(seed):
 def test_probe_buys_the_cheapest_product_per_partner(seed):
     synthetic.run_check()
 
-    bought = set(Order.objects.filter(player__user__username="probe").values_list("product__code", flat=True))
+    bought = set(Order.objects.filter(player__user__username="probe").values_list("items__product__code", flat=True))
     assert bought == {"nq-60", "kk-100", "am-50"}
 
 
