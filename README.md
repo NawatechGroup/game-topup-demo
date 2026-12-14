@@ -12,7 +12,7 @@ No real customer, partner or company data belongs in this repo.
 
 | Area | What it covers |
 |---|---|
-| Catalog | 3 games, 7 top-up packages, 3 partners (sources), 4 routes (app, web, USSD, outlet), 4 payment types (pulsa, e-wallet, virtual account, store balance) |
+| Catalog | 3 games, 8 top-up packages, 3 partners (sources), 4 routes (app, web, USSD, outlet), 4 payment types (pulsa, e-wallet, virtual account, store balance) |
 | Sign-in | Players sign in with phone number + OTP by SMS (stub SMS inbox at `/sms` in demo mode); staff use username and password |
 | Top-up | A player buys one or more packages through a route and pays; each item gets a voucher code, or the order fails if the payment type or a partner is down |
 | Promo | Cashback promo codes with a minimum purchase, validity dates and a total quota; the cashback goes to the store balance |
