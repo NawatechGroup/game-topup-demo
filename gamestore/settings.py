@@ -13,6 +13,11 @@ SECRET_KEY = os.environ.get("DJANGO_SECRET_KEY", "dev-only-insecure-key-for-the-
 DEBUG = os.environ.get("DJANGO_DEBUG", "1") == "1"
 ALLOWED_HOSTS = os.environ.get("DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1,testserver").split(",")
 
+# DEMO_MODE=1 (default): the login OTP is shown on the page and the stub SMS inbox is open at /sms.
+# SEED_API=1: the test-setup API under /api/test/ is on. Off by default; the container image turns it on.
+DEMO_MODE = os.environ.get("DEMO_MODE", "1") == "1"
+SEED_API = os.environ.get("SEED_API", "0") == "1"
+
 INSTALLED_APPS = [
     "django.contrib.admin",
     "django.contrib.auth",
@@ -55,7 +60,14 @@ WSGI_APPLICATION = "gamestore.wsgi.application"
 DATABASES = {
     "default": {
         "ENGINE": "django.db.backends.sqlite3",
-        "NAME": BASE_DIR / "db.sqlite3",
+        "NAME": os.environ.get("DB_PATH", BASE_DIR / "db.sqlite3"),
+        # Several browsers and API clients use the app at once during a QA run:
+        # take the write lock at the start of a transaction and wait for it instead of failing.
+        "OPTIONS": {
+            "transaction_mode": "IMMEDIATE",
+            "timeout": 20,
+            "init_command": "PRAGMA journal_mode=WAL; PRAGMA synchronous=NORMAL;",
+        },
     }
 }
 

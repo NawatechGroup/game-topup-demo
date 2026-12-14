@@ -30,3 +30,11 @@ jobs:
         with:
           name: ci-junit
           path: reports/
+
+  container:
+    name: container
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: sh scripts/container_smoke.sh
