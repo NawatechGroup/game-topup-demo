@@ -4,6 +4,13 @@ All notable changes are listed here, newest first.
 
 ## Unreleased
 
+- docs: `docs/qa-runs.md`, how QA tools build, sign in to and test the running app; README and test conventions updated
+- feat: onboarding steps for new players (`/onboarding/1` to `/onboarding/4`)
+- feat: test-setup API for automated QA runs (`/api/test/orders`, `/api/test/synthetic/run`, `/api/test/outage`; `SEED_API=1` only)
+- feat: orders with several items; players refund one item at a time (price minus its cashback share) and get an SMS; ops refunds what is left of an order
+- feat: players sign in with phone number + OTP; stub SMS inbox at `/sms` in demo mode
+- feat: container image (`Dockerfile`, port 8000) and `GET /health`; CI job `container`
+
 ## v1.1.0 - 2026-12-11
 
 Back office and 24/7 monitoring.
