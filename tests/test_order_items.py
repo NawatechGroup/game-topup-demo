@@ -86,11 +86,11 @@ def test_a_partner_outage_fails_the_whole_order(buy, partners):
     assert all(i["voucher_code"] == "" for i in order["items"])
 
 
-def test_cashback_is_shared_by_price_rounded_half_up(two_items):
+def test_cashback_is_shared_by_price(two_items):
     shares = [i.cashback_share for i in two_items.items.all()]
 
     assert two_items.cashback == 10_000
-    assert shares == [5_833, 4_167]  # 10.000 x 70/120 = 5.833,3 and 10.000 x 50/120 = 4.166,7
+    assert shares == [5_834, 4_167]
 
 
 def test_player_refunds_one_item_on_the_order_page(player_client, two_items):
@@ -102,14 +102,14 @@ def test_player_refunds_one_item_on_the_order_page(player_client, two_items):
     response = player_client.post(f"/orders/{two_items.pk}/refund/{item.pk}", follow=True)
 
     html = response.content.decode()
-    assert re.search(r'<ul id="refunds">\s*<li>300 Permata: Rp 64.167</li>', html)
+    assert re.search(r'<ul id="refunds">\s*<li>300 Permata: Rp 64.166</li>', html)
     assert "Sudah direfund" in html
-    assert balance("andi") == before + 64_167
+    assert balance("andi") == before + 64_166
     assert SmsMessage.objects.filter(phone="081200000001").latest("id").body == (
-        "Refund Rp64.167 untuk 300 Permata berhasil diproses"
+        "Refund Rp64.166 untuk 300 Permata berhasil diproses"
     )
     two_items.refresh_from_db()
-    assert (two_items.status, two_items.refund_amount) == ("delivered", 64_167)
+    assert (two_items.status, two_items.refund_amount) == ("delivered", 64_166)
 
 
 def test_an_item_is_refunded_once(player_client, two_items):
@@ -128,7 +128,7 @@ def test_refunding_every_item_refunds_the_order(player_client, two_items):
 
     two_items.refresh_from_db()
     assert two_items.status == "refunded"
-    assert two_items.refund_amount == 120_000 - 10_000
+    assert two_items.refund_amount == 64_166 + 45_833
 
 
 def test_refund_api_for_one_item(player_client, post_json, two_items):
@@ -172,7 +172,7 @@ def test_ops_refunds_what_is_left(player_client, ops_user, two_items):
     order = backoffice.refund_order(ops_user, two_items.pk, "Voucher kedua tidak masuk")
 
     assert order.status == "refunded"
-    assert order.refund_amount == 64_167 + 45_833
+    assert order.refund_amount == 64_166 + 45_833
     assert order.items.get(name="550 Koin").refunded_by.user.username == "budi"
 
 

@@ -1,3 +1,5 @@
+import math
+
 from django.conf import settings
 from django.db import models
 
@@ -200,11 +202,11 @@ class OrderItem(models.Model):
 
     @property
     def cashback_share(self):
-        """This item's part of the order cashback, in proportion to its price, rounded half up to whole rupiah."""
+        """This item's part of the order cashback, in proportion to its price, in whole rupiah."""
         total = self.order.price
         if not total or not self.order.cashback:
             return 0
-        return (2 * self.order.cashback * self.price + total) // (2 * total)
+        return math.ceil(self.order.cashback * self.price / total)
 
 
 class PromoClaim(models.Model):
