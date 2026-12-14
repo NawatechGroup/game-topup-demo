@@ -26,4 +26,16 @@ check() {  # path, expected HTTP status, text the body must contain
   fi
   echo "ok $1 ($out)"
 }
+post() {  # path, JSON body, expected HTTP status, text the body must contain
+  out=$(curl -s -o /tmp/smoke-body -w '%{http_code}' -H 'Content-Type: application/json' -d "$2" "http://127.0.0.1:$PORT$1")
+  if [ "$out" != "$3" ] || ! grep -q "$4" /tmp/smoke-body; then
+    echo "FAILED POST $1: HTTP $out, expected $3 with \"$4\": $(cat /tmp/smoke-body)"; exit 1
+  fi
+  echo "ok POST $1 ($out)"
+}
+
 check /accounts/login/ 200 "Username"
+check /login 200 "Nomor HP"
+check /sms 200 "Kotak SMS"
+post /api/test/orders '{"items": ["300 Permata"], "promo": "HEMAT10", "phone": "089100000001"}' 201 '"order_id"'
+post /api/test/synthetic/run '{}' 200 '"failed": 0'
