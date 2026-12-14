@@ -4,6 +4,8 @@ All notable changes are listed here, newest first.
 
 ## Unreleased
 
+- The top-up page says where voucher codes can be found again.
+
 ## v2.0.0 - 2026-12-14
 
 Phone sign-in, multi-item orders with per-item refunds, and a container image that QA tools can build and test
