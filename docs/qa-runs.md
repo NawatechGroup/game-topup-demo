@@ -125,3 +125,10 @@ Feature: Transaction checks
     Then the response status should be 200
     And the response field "failed" should be "0"
 ```
+
+## Merging
+
+A pull request to `main` merges only when both required checks are green:
+
+- `ci`: the unit tests.
+- `qa-console/gate2`: the QA Console's Go. It is pending while the console tests the pull request and waits for a decision, and red after a No-Go. Every new commit needs a new Go.
