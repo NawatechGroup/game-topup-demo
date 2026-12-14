@@ -16,5 +16,6 @@
  {% endif %}
 </form>
 <p class="muted">Kode OTP dikirim lewat SMS ke nomor Anda.{% if DEMO_MODE %} Mode demo: lihat <a href="{% url 'store:sms' %}{% if phone %}?phone={{ phone }}{% endif %}">Kotak SMS</a>.{% endif %}</p>
+<p class="muted">Baru di sini? <a href="{% url 'store:onboarding' 1 %}">Lihat cara kerjanya</a>.</p>
 <p class="muted">Staff (ops dan finance): <a href="{% url 'login' %}">login dengan username dan password</a>.</p>
 {% endblock %}
