@@ -111,4 +111,4 @@ def test_home_page_needs_login(client):
     response = client.get("/")
 
     assert response.status_code == 302
-    assert "/accounts/login/" in response["Location"]
+    assert response["Location"].startswith("/login")

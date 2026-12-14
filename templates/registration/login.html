@@ -1,11 +1,13 @@
 {% extends "base.html" %}
-{% block title %}Login{% endblock %}
+{% block title %}Login staff<p class="muted">Player? <a href="{% url 'store:login' %}">Masuk dengan nomor HP</a>.</p>
+{% endblock %}
 {% block content %}
-<h1>Login</h1>
+<h1>Login staff</h1>
 {% if form.errors %}<p class="msg-error">Username atau password salah, atau akun terkunci.</p>{% endif %}
 <form method="post" class="stack card">{% csrf_token %}
  <label>Username <input name="username" autocomplete="username" required></label>
  <label>Password <input type="password" name="password" autocomplete="current-password" required></label>
  <button type="submit">Login</button>
 </form>
+<p class="muted">Player? <a href="{% url 'store:login' %}">Masuk dengan nomor HP</a>.</p>
 {% endblock %}

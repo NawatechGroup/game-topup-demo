@@ -4,6 +4,7 @@
 {% block content %}
 {% if user.profile.role == "player" %}
 <h1>Top-up game</h1>
+<p class="muted">Masuk sebagai {{ user.profile.phone|default:user.username }}</p>
 <p>Saldo toko: <strong>{{ user.profile.balance|rp }}</strong></p>
 <form method="post" class="stack card" aria-label="Beli paket top-up">{% csrf_token %}
  <label>Paket

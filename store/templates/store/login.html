@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}Masuk{% endblock %}
+{% block content %}
+<h1>Masuk</h1>
+{% if error %}<p class="alert" role="alert">{{ error }}</p>{% endif %}
+<form method="post" class="stack card">{% csrf_token %}
+ <label for="phone">Nomor HP</label>
+ <input id="phone" name="phone" type="tel" inputmode="tel" value="{{ phone }}" placeholder="081234567890" autocomplete="tel" required>
+ {% if otp_sent %}
+  {% if demo_otp %}<p class="muted">Kode OTP (mode demo): <strong id="demo-otp">{{ demo_otp }}</strong></p>{% endif %}
+  <label for="otp">Kode OTP</label>
+  <input id="otp" name="otp" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" required>
+  <button type="submit">Masuk</button>
+ {% else %}
+  <button type="submit">Kirim OTP</button>
+ {% endif %}
+</form>
+<p class="muted">Kode OTP dikirim lewat SMS ke nomor Anda.{% if DEMO_MODE %} Mode demo: lihat <a href="{% url 'store:sms' %}{% if phone %}?phone={{ phone }}{% endif %}">Kotak SMS</a>.{% endif %}</p>
+<p class="muted">Staff (ops dan finance): <a href="{% url 'login' %}">login dengan username dan password</a>.</p>
+{% endblock %}

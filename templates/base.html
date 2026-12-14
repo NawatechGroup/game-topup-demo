@@ -38,16 +38,21 @@
  .pill.refunded{background:#e9f6ff;color:#0050ae}
  .muted{color:var(--muted);font-size:13px}
  .grid{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}
+ .card.sms{margin:8px 0;padding:10px 14px}
 </style>
 </head>
 <body>
 <div class="banner">Aplikasi demo dengan data dummy. Nama game, mitra dan nomor HP fiktif.</div>
 <header>
  <strong>Toko Top-up</strong>
- {% if user.is_authenticated %}
+ {% if not user.is_authenticated %}
+  <a href="{% url 'store:login' %}">Masuk</a>
+  {% if DEMO_MODE %}<a href="{% url 'store:sms' %}">Kotak SMS</a>{% endif %}
+ {% else %}
   <a href="{% url 'store:home' %}">Beranda</a>
   {% if user.profile.role == "ops" %}<a href="{% url 'store:ops_orders' %}">Transaksi</a> <a href="{% url 'store:ops_synthetic' %}">Synthetic check</a>{% endif %}
   {% if user.profile.role == "finance" %}<a href="{% url 'store:finance_settlement' %}">Settlement</a>{% endif %}
+  {% if DEMO_MODE %}<a href="{% url 'store:sms' %}">Kotak SMS</a>{% endif %}
   {% block nav %}{% endblock %}
   <span class="who">{{ user.first_name|default:user.username }}{% if user.profile %} · {{ user.profile.get_role_display }}{% endif %}</span>
   <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button>Keluar</button></form>

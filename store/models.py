@@ -232,3 +232,32 @@ class Alert(models.Model):
     @property
     def is_open(self):
         return self.resolved_at is None
+
+
+class SmsMessage(models.Model):
+    """The stub SMS gateway: messages are stored and shown at /sms (demo mode) instead of being sent."""
+
+    phone = models.CharField(max_length=20, db_index=True)
+    body = models.TextField()
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["id"]
+
+    def __str__(self):
+        return f"SMS to {self.phone}"
+
+
+class Otp(models.Model):
+    """A one-time login code sent by SMS. Valid for a few minutes; deleted once used."""
+
+    phone = models.CharField(max_length=20, db_index=True)
+    code = models.CharField(max_length=6)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+
+class LoginAttempt(models.Model):
+    """One row per OTP request or check, for the per-phone rate limit."""
+
+    phone = models.CharField(max_length=20, db_index=True)
+    created_at = models.DateTimeField(auto_now_add=True)

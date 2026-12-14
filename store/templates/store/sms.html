@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}Kotak SMS{% endblock %}
+{% block content %}
+<h1>Kotak SMS</h1>
+<p class="muted">Gateway SMS demo: pesan tidak dikirim, hanya ditampilkan di sini (terbaru di bawah).{% if phone %} Nomor: {{ phone }}.{% endif %}</p>
+{% for m in sms_list %}
+<div class="card sms"><div class="muted">{{ m.phone }} · {{ m.created_at|date:"d M H:i:s" }}</div><div class="sms-body">{{ m.body }}</div></div>
+{% empty %}
+<p class="muted">Belum ada SMS.</p>
+{% endfor %}
+{% endblock %}
