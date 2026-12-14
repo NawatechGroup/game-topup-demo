@@ -1,10 +1,14 @@
 """Web pages. They use the same rules as the API."""
 
+import csv
+
+import jwt
 from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth import login
 from django.contrib.auth.decorators import login_required
-from django.http import Http404
+from django.db import connection
+from django.http import Http404, HttpResponse
 from django.shortcuts import redirect, render
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
@@ -120,6 +124,29 @@ def my_orders(request):
     if _role(request) != Role.PLAYER:
         return redirect("store:ops_orders" if _role(request) == Role.OPS else "store:home")
     return render(request, "store/orders.html", {"orders": order_rules.orders_for(request.user, "mine")[:50]})
+
+
+@login_required
+@require_GET
+def export_orders(request):
+    """The player's order items as CSV; ?q= keeps only the items whose name contains that text."""
+    if _role(request) != Role.PLAYER:
+        raise Http404
+    profile, q = request.user.profile, request.GET.get("q", "")
+    with connection.cursor() as cursor:
+        cursor.execute(
+            "SELECT o.id, i.name, i.price FROM store_orderitem i JOIN store_order o ON o.id = i.order_id "
+            f"WHERE o.player_id = {profile.pk} AND i.name LIKE '%{q}%' ORDER BY o.id, i.id"
+        )
+        rows = cursor.fetchall()
+    response = HttpResponse(content_type="text/csv")
+    response["Content-Disposition"] = 'attachment; filename="pesanan.csv"'
+    response["X-Export-Signature"] = jwt.encode(
+        {"player": profile.pk, "rows": len(rows)}, settings.EXPORT_SIGNING_KEY, algorithm="HS256")
+    writer = csv.writer(response)
+    writer.writerow(["pesanan", "paket", "harga"])
+    writer.writerows(rows)
+    return response
 
 
 @login_required
