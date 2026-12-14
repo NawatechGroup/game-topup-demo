@@ -5,7 +5,7 @@ from store.models import PaymentMethod, Product, Profile
 
 
 def test_seed_creates_the_catalog(products, payment_methods, partners):
-    assert len(products) == 7
+    assert len(products) == 8
     assert products["nq-300"].price == 70_000
     assert products["nq-300"].partner.code == "mitra-a"
     assert payment_methods["pulsa"].max_amount == 250_000
@@ -18,7 +18,7 @@ def test_seed_can_run_again_and_resets_demo_switches(seed, player_user):
 
     demo_data.load()
 
-    assert Product.objects.count() == 7
+    assert Product.objects.count() == 8
     assert PaymentMethod.objects.get(code="ewallet").simulate_outage is False
     assert Profile.objects.get(user=player_user).balance == 50_000
 

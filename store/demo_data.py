@@ -23,6 +23,7 @@ PRODUCTS = [
     ("nq-1500", "nusantara-quest", "mitra-a", "1500 Permata", 330_000),
     ("kk-100", "kart-kilat", "mitra-b", "100 Koin", 10_000),
     ("kk-550", "kart-kilat", "mitra-b", "550 Koin", 50_000),
+    ("kk-1000", "kart-kilat", "mitra-b", "1000 Koin", 90_000),
     ("am-50", "arena-mistik", "mitra-c", "50 Kristal", 12_000),
     ("am-500", "arena-mistik", "mitra-c", "500 Kristal", 110_000),
 ]

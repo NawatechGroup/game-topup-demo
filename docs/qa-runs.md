@@ -77,7 +77,7 @@ Business rules and error codes: [test-conventions.md](test-conventions.md).
 | Game | Items (price) |
 |---|---|
 | Nusantara Quest (partner Mitra A) | 60 Permata (Rp 15.000), 300 Permata (Rp 70.000), 1500 Permata (Rp 330.000) |
-| Kart Kilat (Mitra B) | 100 Koin (Rp 10.000), 550 Koin (Rp 50.000) |
+| Kart Kilat (Mitra B) | 100 Koin (Rp 10.000), 550 Koin (Rp 50.000), 1000 Koin (Rp 90.000) |
 | Arena Mistik (Mitra C) | 50 Kristal (Rp 12.000), 500 Kristal (Rp 110.000) |
 
 | Promo | Rule |
