@@ -3,6 +3,11 @@
 {% block title %}Pesanan{% endblock %}
 {% block content %}
 <h1>Pesanan</h1>
+<form class="card" action="{% url 'store:orders_export' %}" method="get">
+ <label for="q">Cari paket (opsional)</label>
+ <input id="q" name="q" autocomplete="off" placeholder="contoh Permata">
+ <button type="submit">Unduh CSV</button>
+</form>
 {% for o in orders %}
 <div class="card" style="margin:8px 0"><a href="{% url 'store:order_detail' o.pk %}">Pesanan #{{ o.pk }}</a> <span class="pill {{ o.status }}">{{ o.get_status_display }}</span> <span class="muted">{{ o.items.all|length }} paket, total {{ o.price|rp }} · {{ o.created_at|date:"d M H:i" }}</span></div>
 {% empty %}

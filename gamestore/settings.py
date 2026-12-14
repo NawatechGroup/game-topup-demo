@@ -89,3 +89,6 @@ LOGIN_REDIRECT_URL = "store:home"
 LOGOUT_REDIRECT_URL = "store:login"
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
+
+# Signs the order export so that partners can check a file came from the store.
+EXPORT_SIGNING_KEY = "game-demo-export-key-000000-not-a-real-secret"

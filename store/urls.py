@@ -32,6 +32,7 @@ urlpatterns = [
     path("sms", views.sms_inbox, name="sms"),
     path("onboarding/<int:step>", views.onboarding, name="onboarding"),
     path("orders", views.my_orders, name="orders"),
+    path("orders/export", views.export_orders, name="orders_export"),
     path("orders/<int:order_id>", views.order_detail, name="order_detail"),
     path("orders/<int:order_id>/refund/<int:item_id>", views.refund_item, name="refund_item"),
     path("ops/orders", views.ops_orders, name="ops_orders"),
