@@ -84,8 +84,6 @@ def refund_item(user, order_id, item_id):
         item = order.items.filter(pk=item_id).first()
         if item is None:
             raise StoreError("not_found", "Item tidak ada di order ini.", status=404)
-        if item.is_refunded:
-            raise StoreError("already_refunded", "Item sudah direfund", status=409)
         if order.status != OrderStatus.DELIVERED:
             raise StoreError(
                 "invalid_status", f"Hanya order yang berhasil yang bisa di-refund; status order ini {order.status}.", status=409
