@@ -8,7 +8,10 @@ For people and for the QA Engineering Agent. Dummy data only.
 |---|---|---|
 | `tests/test_*.py` | developers | `ci` (every PR) |
 | `tests/features/*.feature` | developers (Gherkin) | `ci` |
-| `tests/qa_agent/` | the QA agent, on branch `qa/pr-<n>` | `qa-agent` workflow only |
+| `tests/qa_agent/` | a QA agent that pushes test code to branch `qa/pr-<n>` (older setup) | `qa-agent` workflow only |
+
+QA tools that test the **running app** in browsers and through the API (built from the `Dockerfile`)
+follow [qa-runs.md](qa-runs.md): sign-in with phone + OTP, pages, labels, the test-setup API and example scenarios.
 
 Shared fixtures are in `tests/conftest.py`. Shared Gherkin steps are in `tests/bdd_steps.py`.
 Every Gherkin scenario gets a test database automatically (root `conftest.py`).
@@ -46,7 +49,7 @@ Other fixtures: `seed`, `products`, `games`, `partners`, `payment_methods` (dict
 | `Given the synthetic check runs` (also `When`, and `When the synthetic check runs again`) | runs one check in-process; sets `synthetic_run` |
 | `When I open the catalog` | `GET /api/catalog` |
 | `When I open my profile` | `GET /api/me` |
-| `When I buy "<product>" via "<channel>" with "<method>"` | `POST /api/orders` |
+| `When I buy "<product>" via "<channel>" with "<method>"` | `POST /api/orders` (one item) |
 | `When I buy "<product>" via "<channel>" with "<method>" using promo "<code>"` | `POST /api/orders` with `promo_code` |
 | `When I list the active promos` | `GET /api/promos` |
 | `When I refund the order with reason "<reason>"` / `When I refund the order without a reason` | `POST /api/orders/<id>/refund` |
@@ -77,27 +80,35 @@ Write amounts as plain integers (`70000`, not `70.000`).
 | Rule | Error code |
 |---|---|
 | Only players buy | `not_player` (403) |
+| An order has 1 to 10 items, given by product code or exact name | `no_items`, `too_many_items`, `invalid_items`, `ambiguous_product` |
 | Product must exist and be active | `unknown_product` |
 | Route must be `app`, `web`, `ussd` or `outlet` | `invalid_channel` |
 | Payment type must exist and be active | `unknown_payment_method` |
 | Route must sell that payment type (USSD: pulsa only; outlet: pulsa, e-wallet) | `payment_not_available_on_channel` |
-| Pulsa: at most Rp 250.000 per transaction | `payment_limit_exceeded` |
-| Store balance must cover the price (an exact balance is enough) | `insufficient_balance` |
+| Pulsa: at most Rp 250.000 per transaction (the order total) | `payment_limit_exceeded` |
+| Store balance must cover the order total (an exact balance is enough) | `insufficient_balance` |
 | Payment type down: order saved as `failed`, reason `payment_timeout`, no money taken | (HTTP 201) |
-| Partner down: order saved as `failed`, reason `partner_timeout`, no money taken | (HTTP 201) |
+| Any item's partner down: the whole order is saved as `failed`, reason `partner_timeout`, no money taken | (HTTP 201) |
+| Each delivered item gets its own voucher code | |
 | Players see only their own orders; ops and finance see all | `not_found` (404), `not_staff` (403) |
 | Promo code must exist and be active (not case sensitive) | `unknown_promo` |
 | Today must be between the promo's start and end dates (both included) | `promo_not_started`, `promo_expired` |
-| Price must be at least the promo's minimum purchase (exact minimum is enough) | `promo_min_purchase` |
+| The order total must be at least the promo's minimum purchase (exact minimum is enough) | `promo_min_purchase` |
 | Total claims must stay within the promo quota | `promo_quota_exhausted` |
-| Cashback = price × percent, capped at the promo's maximum; credited to the store balance | |
+| Cashback = order total × percent, capped at the promo's maximum; credited to the store balance | |
+| Each item's share of the cashback = cashback × item price / order total, rounded half up to whole rupiah | |
 | A failed top-up uses no promo and gives no cashback | |
-| Only ops refunds | `not_ops` (403) |
-| Only delivered orders can be refunded, once | `invalid_status` (409) |
-| A refund needs a reason, at most 200 characters | `reason_required`, `reason_too_long` |
-| Refund = price − cashback, back to the store balance | |
+| A player refunds one item of their own delivered order; other people's orders are `not_found` | `not_found` (404) |
+| An item is refunded once | `already_refunded` (409), page message "Item sudah direfund" |
+| Item refund = item price − its cashback share, back to the store balance; the player gets an SMS "Refund Rp<amount> untuk <item> berhasil diproses" | |
+| The order becomes `refunded` when every item is refunded | |
+| Ops refunds a whole order (every item not refunded yet), with a reason | `not_ops` (403) |
+| Only delivered orders can be refunded | `invalid_status` (409) |
+| An ops refund needs a reason, at most 200 characters | `reason_required`, `reason_too_long` |
 | Only finance sees the settlement; date is `YYYY-MM-DD`, default today (WIB) | `not_finance` (403), `invalid_date` |
-| Settlement per payment type: gross = delivered + refunded prices; net = gross − cashback − refunds; synthetic orders left out | |
+| Settlement per payment type: gross = delivered + refunded order totals; refunds include items refunded from still-delivered orders; net = gross − cashback − refunds; synthetic orders left out | |
+| Player login: phone `08` + 8–11 digits; code valid 5 minutes, once; 5 tries per number per minute (30 in demo mode) | `invalid_phone`, `wrong_otp`, `too_many_attempts` (429) |
+| Staff, probe and locked accounts can't use the phone login | `staff_account`, `account_locked` (403) |
 | Synthetic check: the probe buys the cheapest active product of each partner on every route × payment type; unsold pairs are `na` | |
 | Each partner has 11 sold route × payment pairs, so 33 checks per run | |
 | A failing run opens one alert; later failing runs update it (`times_seen`); a passing run closes it | |
