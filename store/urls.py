@@ -1,6 +1,6 @@
 from django.urls import path
 
-from . import api, views
+from . import api, test_api, views
 
 app_name = "store"
 
@@ -20,6 +20,10 @@ api_urlpatterns = [
     path("ops/alerts", api.alerts, name="alerts"),
     path("ops/alerts/<int:alert_id>/ack", api.alert_ack, name="alert_ack"),
     path("ops/outage", api.outage, name="outage"),
+    # Test-setup API: SEED_API=1 only (store/test_api.py)
+    path("test/orders", test_api.create_order, name="test_orders"),
+    path("test/synthetic/run", test_api.synthetic_run, name="test_synthetic_run"),
+    path("test/outage", test_api.outage, name="test_outage"),
 ]
 
 urlpatterns = [
