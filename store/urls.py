@@ -23,6 +23,8 @@ api_urlpatterns = [
 
 urlpatterns = [
     path("", views.home, name="home"),
+    path("login", views.player_login, name="login"),
+    path("sms", views.sms_inbox, name="sms"),
     path("ops/orders", views.ops_orders, name="ops_orders"),
     path("ops/synthetic", views.ops_synthetic, name="ops_synthetic"),
     path("finance/settlement", views.finance_settlement, name="finance_settlement"),

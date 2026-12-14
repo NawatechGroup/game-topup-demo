@@ -1,20 +1,62 @@
 """Web pages. They use the same rules as the API."""
 
+from django.conf import settings
 from django.contrib import messages
+from django.contrib.auth import login
 from django.contrib.auth.decorators import login_required
+from django.http import Http404
 from django.shortcuts import redirect, render
+from django.views.decorators.http import require_GET, require_http_methods
 
-from . import backoffice
+from . import backoffice, phone_login
 from . import orders as order_rules
 from . import promos as promo_rules
 from . import synthetic
 from .catalog import catalog
 from .errors import StoreError
-from .models import Channel, OrderStatus, PaymentMethod, Partner, Role
+from .models import Channel, OrderStatus, PaymentMethod, Partner, Role, SmsMessage
+
+SMS_INBOX_LIMIT = 200
 
 
 def no_access(request):
     return render(request, "store/no_access.html", status=403)
+
+
+@require_http_methods(["GET", "POST"])
+def player_login(request):
+    """Players: phone number -> "Kirim OTP" -> code from SMS -> "Masuk"."""
+    ctx = {"phone": "", "otp_sent": False, "error": "", "demo_otp": ""}
+    status = 200
+    if request.method == "POST":
+        phone = phone_login.normalize(request.POST.get("phone", ""))
+        ctx["phone"] = phone
+        try:
+            if "otp" not in request.POST:
+                code = phone_login.request_otp(phone)
+                ctx["otp_sent"] = True
+                ctx["demo_otp"] = code if settings.DEMO_MODE else ""
+            else:
+                profile = phone_login.verify_otp(phone, request.POST.get("otp", ""))
+                login(request, profile.user, backend="django.contrib.auth.backends.ModelBackend")
+                return redirect(request.GET.get("next") or "store:home")
+        except StoreError as exc:
+            ctx["error"], status = exc.message, exc.status
+            ctx["otp_sent"] = exc.code == "wrong_otp"
+    return render(request, "store/login.html", ctx, status=status)
+
+
+@require_GET
+def sms_inbox(request):
+    """Demo SMS inbox (demo mode only): what the stub gateway "sent", newest last. ?phone= shows one number."""
+    if not settings.DEMO_MODE:
+        raise Http404
+    items = SmsMessage.objects.all()
+    phone = phone_login.normalize(request.GET.get("phone", ""))
+    if phone:
+        items = items.filter(phone=phone)
+    items = list(items.order_by("-id")[:SMS_INBOX_LIMIT])[::-1]
+    return render(request, "store/sms.html", {"sms_list": items, "phone": phone})
 
 
 @login_required

@@ -50,6 +50,7 @@ TEMPLATES = [
                 "django.template.context_processors.request",
                 "django.contrib.auth.context_processors.auth",
                 "django.contrib.messages.context_processors.messages",
+                "store.context_processors.demo",
             ],
         },
     },
@@ -83,8 +84,8 @@ USE_TZ = True
 STATIC_URL = "static/"
 STATIC_ROOT = BASE_DIR / "staticfiles"
 
-LOGIN_URL = "login"
+LOGIN_URL = "store:login"  # players: phone + OTP; staff use /accounts/login/
 LOGIN_REDIRECT_URL = "store:home"
-LOGOUT_REDIRECT_URL = "login"
+LOGOUT_REDIRECT_URL = "store:login"
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
