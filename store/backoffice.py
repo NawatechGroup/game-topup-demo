@@ -28,7 +28,7 @@ def _refund_items(order, items, by_profile):
     player = Profile.objects.select_for_update().get(pk=order.player_id)
     total = 0
     for item in items:
-        item.refund_amount = item.price - item.cashback_share
+        item.refund_amount = item.price
         item.refunded_at, item.refunded_by = now, by_profile
         item.save(update_fields=["refund_amount", "refunded_at", "refunded_by"])
         total += item.refund_amount
