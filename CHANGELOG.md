@@ -4,6 +4,15 @@ All notable changes are listed here, newest first.
 
 ## Unreleased
 
+## v2.0.0 - 2026-12-14
+
+Phone sign-in, multi-item orders with per-item refunds, and a container image that QA tools can build and test
+in browsers and through the API.
+
+Breaking: `Order` no longer has `product` and `voucher_code` columns (they moved to `OrderItem`; the migration
+moves existing orders); `GET /api/orders/<id>` returns the order's fields at the top level (`order` is still there);
+anonymous visitors are sent to `/login` (phone) instead of `/accounts/login/`.
+
 - docs: `docs/qa-runs.md`, how QA tools build, sign in to and test the running app; README and test conventions updated
 - feat: onboarding steps for new players (`/onboarding/1` to `/onboarding/4`)
 - feat: test-setup API for automated QA runs (`/api/test/orders`, `/api/test/synthetic/run`, `/api/test/outage`; `SEED_API=1` only)
