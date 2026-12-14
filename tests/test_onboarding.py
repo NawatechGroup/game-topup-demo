@@ -26,3 +26,14 @@ def test_unknown_step_is_404(client, step):
 
 def test_login_page_links_to_onboarding(client, seed):
     assert 'href="/onboarding/1"' in client.get("/login").content.decode()
+
+
+def test_payment_step_shows_the_swipe_hint(client):
+    html = client.get("/onboarding/3").content.decode()
+
+    assert "Geser ke kiri untuk lanjut" in html
+    assert 'class="card onboarding step-3"' in html
+
+
+def test_other_steps_have_no_swipe_hint(client):
+    assert "Geser ke kiri" not in client.get("/onboarding/2").content.decode()

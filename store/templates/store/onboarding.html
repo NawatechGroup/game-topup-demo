@@ -1,10 +1,19 @@
 {% extends "base.html" %}
 {% block title %}Mulai{% endblock %}
 {% block content %}
-<div class="card onboarding">
+<style>
+ .swipe-hint{display:none;color:var(--muted);font-size:13px}
+ /* Phones: the payment step is swiped, like the game launcher; the hint replaces the button. */
+ @media (max-width: 420px){
+  .onboarding.step-3 .swipe-hint{display:block}
+  .onboarding.step-3 .next{display:none}
+ }
+</style>
+<div class="card onboarding step-{{ step }}">
  <p class="progress muted">Langkah {{ step }} dari {{ total }}</p>
  <h1>{{ title }}</h1>
  <p>{{ text }}</p>
+ {% if step == 3 %}<p class="swipe-hint">Geser ke kiri untuk lanjut &rarr;</p>{% endif %}
  <div class="step-actions">
  {% if is_last %}
   <a class="button" href="{% url 'store:login' %}">Mulai top-up</a>
@@ -13,4 +22,15 @@
  {% endif %}
  </div>
 </div>
+{% if step == 3 %}
+<script>
+ (function () {
+  var card = document.querySelector(".onboarding-step-3"), startX = null;
+  card.addEventListener("touchstart", function (e) { startX = e.touches[0].clientX; });
+  card.addEventListener("touchend", function (e) {
+   if (startX !== null && startX - e.changedTouches[0].clientX > 60) { window.location = "{% url 'store:onboarding' next %}"; }
+  });
+ })();
+</script>
+{% endif %}
 {% endblock %}
