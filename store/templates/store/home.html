@@ -21,7 +21,7 @@
  <select id="channel" name="channel" required>{% for c in catalog.channels %}<option value="{{ c.code }}">{{ c.name }}</option>{% endfor %}</select>
  <label for="payment_method">Cara bayar</label>
  <select id="payment_method" name="payment_method" required>{% for m in catalog.payment_methods %}<option value="{{ m.code }}">{{ m.name }}</option>{% endfor %}</select>
- <p class="muted">Pulsa maksimal Rp 250.000 per transaksi. USSD hanya pulsa; outlet pulsa atau e-wallet.</p>
+ <p class="muted">Pulsa maksimal Rp 250.000 per transaksi (total semua paket). USSD hanya pulsa; outlet pulsa atau e-wallet.</p>
  <label for="promo_code">Kode promo</label>
  <input id="promo_code" name="promo_code" autocomplete="off" placeholder="opsional, contoh HEMAT10">
  <button type="submit" id="buy">Beli</button>

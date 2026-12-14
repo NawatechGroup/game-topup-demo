@@ -185,3 +185,9 @@ def test_staff_do_not_see_the_top_up_form(ops_client, seed):
     response = ops_client.get("/")
 
     assert b"Top-up game" not in response.content
+
+
+def test_shop_page_explains_the_pulsa_limit_is_for_the_total(player_client, seed):
+    html = player_client.get("/").content.decode()
+
+    assert "Pulsa maksimal Rp 250.000 per transaksi (total semua paket)." in html

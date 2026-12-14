@@ -4,6 +4,8 @@ All notable changes are listed here, newest first.
 
 ## Unreleased
 
+- fix: the shop page says the pulsa limit is for the order total
+
 ## v2.0.0 - 2026-12-14
 
 Phone sign-in, multi-item orders with per-item refunds, and a container image that QA tools can build and test
