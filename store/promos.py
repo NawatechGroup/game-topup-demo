@@ -30,6 +30,12 @@ def check_promo(promo_code, profile, price):
         raise StoreError("promo_min_purchase", f"Promo {code} berlaku untuk pembelian minimal {rupiah(promo.min_purchase)}.")
     if PromoClaim.objects.filter(promo=promo).count() >= promo.quota:
         raise StoreError("promo_quota_exhausted", f"Kuota promo {code} sudah habis.")
+    used = PromoClaim.objects.filter(promo=promo, player=profile).count()
+    if used > promo.max_claims_per_player:
+        raise StoreError(
+            "promo_limit_reached",
+            f"Promo {code} hanya bisa dipakai {promo.max_claims_per_player}x per player.",
+        )
     return promo
 
 
